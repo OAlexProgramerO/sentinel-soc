@@ -1,0 +1,7 @@
+stateDiagram-v2
+  [*] --> NEW
+  NEW --> ACKNOWLEDGED: analyst acknowledges
+  ACKNOWLEDGED --> IN_PROGRESS: analyst starts triage
+  IN_PROGRESS --> CLOSED: authorized close with reason
+  CLOSED --> IN_PROGRESS: authorized reopen with reason
+  CLOSED --> [*]

@@ -1,0 +1,9 @@
+stateDiagram-v2
+  [*] --> OPEN
+  OPEN --> INVESTIGATING: analyst begins investigation
+  INVESTIGATING --> CONTAINED: authorized status update with evidence
+  CONTAINED --> RESOLVED: resolution reason required
+  INVESTIGATING --> RESOLVED: resolution reason required
+  RESOLVED --> CLOSED: authorized closure review
+  CLOSED --> INVESTIGATING: authorized reopen with reason
+  CLOSED --> [*]

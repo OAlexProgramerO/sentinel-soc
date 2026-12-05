@@ -1,0 +1,87 @@
+erDiagram
+  ASSET ||--o{ EVENT_SOURCE : exposes
+  EVENT_SOURCE ||--o{ NORMALIZED_EVENT : submits
+  NORMALIZED_EVENT ||--o{ DETECTION_RESULT : evaluated_as
+  RULE ||--|{ RULE_REVISION : versions
+  RULE_REVISION ||--o{ DETECTION_RESULT : matched_by
+  DETECTION_RESULT ||--o| ALERT : may_create
+  ALERT }o--o{ INCIDENT : associated_with
+  INCIDENT ||--o{ INCIDENT_NOTE : contains
+  USER_SUBJECT ||--o{ INCIDENT_NOTE : authors
+  USER_SUBJECT ||--o{ AUDIT_RECORD : performs
+  ASSET {
+    uuid id PK
+    string name
+    string asset_type
+    string status
+    datetime created_at_utc
+  }
+  EVENT_SOURCE {
+    uuid id PK
+    uuid asset_id FK
+    string source_type
+    string credential_reference
+    string status
+  }
+  NORMALIZED_EVENT {
+    uuid id PK
+    uuid source_id FK
+    string source_event_id
+    string schema_version
+    datetime occurred_at_utc
+    datetime received_at_utc
+    json attributes
+  }
+  RULE {
+    uuid id PK
+    string name
+    string status
+  }
+  RULE_REVISION {
+    uuid id PK
+    uuid rule_id FK
+    int revision
+    string definition
+    datetime activated_at_utc
+  }
+  DETECTION_RESULT {
+    uuid id PK
+    uuid event_id FK
+    uuid rule_revision_id FK
+    json evidence
+    datetime evaluated_at_utc
+  }
+  ALERT {
+    uuid id PK
+    uuid detection_result_id FK
+    string severity
+    string state
+    datetime created_at_utc
+  }
+  INCIDENT {
+    uuid id PK
+    string title
+    string state
+    datetime opened_at_utc
+  }
+  INCIDENT_NOTE {
+    uuid id PK
+    uuid incident_id FK
+    uuid author_subject_id FK
+    string body
+    datetime created_at_utc
+  }
+  USER_SUBJECT {
+    uuid id PK
+    string external_subject
+    string status
+  }
+  AUDIT_RECORD {
+    uuid id PK
+    uuid actor_subject_id FK
+    string action
+    string resource_type
+    string resource_id
+    string outcome
+    datetime occurred_at_utc
+  }

@@ -1,0 +1,45 @@
+# Java / Maven / Gradle
+*.class
+*.jar
+*.war
+*.ear
+target/
+build/
+.gradle/
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.project
+.classpath
+.settings/
+
+# Runtime / local data
+*.log
+logs/
+.tmp/
+tmp/
+.data/
+data/
+coverage/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+secrets/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test / generated reports
+surefire-reports/
+failsafe-reports/
+jacoco.exec

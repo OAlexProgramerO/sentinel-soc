@@ -1,0 +1,28 @@
+flowchart TB
+  subgraph deploy[Single Sentinel SOC deployment]
+    rest[Versioned REST adapter]
+    auth[Identity and authorization]
+    ingest[Ingestion and normalization]
+    detect[Detection]
+    alerts[Alerts]
+    incidents[Incidents]
+    audit[Audit]
+    search[Search and operations]
+    rest --> auth
+    rest --> ingest
+    rest --> alerts
+    rest --> incidents
+    rest --> search
+    ingest --> detect
+    detect --> alerts
+    ingest --> audit
+    alerts --> audit
+    incidents --> audit
+  end
+  idp[OIDC provider] --> auth
+  ingest --> pg[(PostgreSQL)]
+  detect --> pg
+  alerts --> pg
+  incidents --> pg
+  audit --> pg
+  search --> pg

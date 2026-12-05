@@ -1,0 +1,8 @@
+flowchart LR
+  analyst[Analyst / Observer] -->|HTTPS REST| api[Sentinel SOC API]
+  admin[Administrator] -->|HTTPS REST| api
+  source[Authorized synthetic or approved source] -->|Authenticated bounded events| api
+  api --> idp[External OIDC identity provider]
+  api --> db[(PostgreSQL: events, rules, alerts, incidents, audit)]
+  console[Future sentinel-console] -. separate project .-> api
+  operator[Operator] -->|Local operation| api

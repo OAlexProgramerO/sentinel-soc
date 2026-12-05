@@ -1,0 +1,17 @@
+flowchart LR
+  http[REST controllers] --> app[Application operations]
+  app --> identity[Authorization policy]
+  app --> norm[Event normalizer]
+  norm --> eventRepo[Event repository]
+  app --> rules[Rule evaluator]
+  rules --> match[Detection evidence]
+  match --> alert[Alert lifecycle]
+  alert --> audit[Audit append operation]
+  app --> incident[Incident lifecycle]
+  incident --> audit
+  eventRepo --> db[(PostgreSQL adapter)]
+  rules --> ruleRepo[(Rule repository)]
+  alert --> alertRepo[(Alert repository)]
+  incident --> incidentRepo[(Incident repository)]
+  audit --> auditRepo[(Audit repository)]
+  idp[OIDC adapter] --> identity

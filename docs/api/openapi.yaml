@@ -1,0 +1,172 @@
+openapi: 3.1.0
+info:
+  title: Sentinel SOC API
+  version: 0.1.0
+  description: |
+    Proposed API contract for the V1.0.0 planning baseline. No operation in this document is implemented yet.
+servers:
+  - url: https://localhost/api/v1
+    description: Local development proposal
+security:
+  - bearerAuth: []
+tags:
+  - name: Operations
+  - name: Events
+  - name: Alerts
+  - name: Incidents
+paths:
+  /health/live:
+    get:
+      tags: [Operations]
+      summary: Proposed liveness check
+      security: []
+      responses:
+        '200':
+          description: Process is live
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /health/ready:
+    get:
+      tags: [Operations]
+      summary: Proposed readiness check
+      security: []
+      responses:
+        '200':
+          description: Ready to serve
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '503':
+          description: Not ready; no internal configuration disclosed
+  /events:
+    post:
+      tags: [Events]
+      summary: Proposed authorized event ingestion
+      description: Requires an active source identity. Requests are size-limited; idempotency is scoped to sourceId and eventId.
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 128 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EventSubmission' }
+      responses:
+        '202': { description: Accepted and durably processed }
+        '400': { description: Invalid event; safe validation details }
+        '401': { description: Missing or invalid source identity }
+        '403': { description: Source is not authorized }
+        '409': { description: Idempotency key reused with different content }
+        '413': { description: Request exceeds configured limit }
+        '429': { description: Rate limit exceeded }
+        '503': { description: Retryable processing failure }
+  /alerts:
+    get:
+      tags: [Alerts]
+      summary: Proposed bounded alert search
+      description: Requires alerts:read; filters and sort keys are allow-listed.
+      parameters:
+        - in: query
+          name: cursor
+          schema: { type: string, maxLength: 512 }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+        - in: query
+          name: state
+          schema: { type: string, enum: [NEW, ACKNOWLEDGED, IN_PROGRESS, CLOSED] }
+      responses:
+        '200':
+          description: Alert page
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AlertPage' }
+        '401': { description: Unauthenticated }
+        '403': { description: Missing permission }
+  /alerts/{alertId}/transitions:
+    post:
+      tags: [Alerts]
+      summary: Proposed authorized alert transition
+      parameters:
+        - $ref: '#/components/parameters/AlertId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AlertTransition' }
+      responses:
+        '200': { description: Transition completed and audited }
+        '400': { description: Invalid transition request }
+        '401': { description: Unauthenticated }
+        '403': { description: Missing permission }
+        '404': { description: Alert not found }
+        '409': { description: Transition conflicts with current state }
+  /incidents:
+    post:
+      tags: [Incidents]
+      summary: Proposed incident creation from authorized alert references
+      responses:
+        '201': { description: Incident created and audited }
+        '401': { description: Unauthenticated }
+        '403': { description: Missing permission }
+        '422': { description: References or request are invalid }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    AlertId:
+      in: path
+      name: alertId
+      required: true
+      schema: { type: string, format: uuid }
+  schemas:
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [UP, DOWN] }
+    EventSubmission:
+      type: object
+      required: [eventId, schemaVersion, eventType, occurredAt, attributes]
+      properties:
+        eventId: { type: string, minLength: 1, maxLength: 128 }
+        schemaVersion: { type: string, const: '1' }
+        eventType: { type: string, minLength: 1, maxLength: 128 }
+        occurredAt: { type: string, format: date-time, description: RFC 3339 timestamp with explicit offset }
+        attributes:
+          type: object
+          description: Bounded allow-listed synthetic or authorized source attributes.
+          maxProperties: 64
+          additionalProperties: true
+    AlertTransition:
+      type: object
+      required: [targetState]
+      properties:
+        targetState: { type: string, enum: [ACKNOWLEDGED, IN_PROGRESS, CLOSED] }
+        reason: { type: string, maxLength: 1000 }
+    Alert:
+      type: object
+      required: [id, state, severity, ruleId, ruleRevision, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        state: { type: string }
+        severity: { type: string, enum: [LOW, MEDIUM, HIGH, CRITICAL] }
+        ruleId: { type: string, format: uuid }
+        ruleRevision: { type: integer, minimum: 1 }
+        createdAt: { type: string, format: date-time }
+    AlertPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Alert' }
+        nextCursor: { type: string }

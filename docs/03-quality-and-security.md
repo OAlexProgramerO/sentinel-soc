@@ -1,0 +1,36 @@
+# 03 — Quality and Security Requirements
+
+## Quality objectives
+
+| Attribute | Proposed measurable evidence |
+|---|---|
+| Security | Negative authorization tests for every role boundary; request/query bounds; redaction tests; dependency review |
+| Reliability | Deterministic processing; duplicate/retry tests; transaction consistency; safe restart behavior |
+| Maintainability | Explicit module ownership, no dependency cycles, English technical artifacts, automated formatting/static checks |
+| Testability | Unit, persistence/API integration, authorization, architecture and synthetic end-to-end tests |
+| Operability | Clean local startup, safe health, structured logs, migrations, backup/restore guidance |
+| Performance | Agree workload first; record bounded ingestion/search benchmark before release; no invented throughput claim |
+| Portability | Java 21; document and verify local commands for Windows and Linux |
+
+## Security requirements
+
+Use least privilege, deny-by-default, boundary validation, data minimization, safe error mapping, audited sensitive actions, maintained dependencies, and explicit residual-risk reporting. TLS is required outside local development. Keep credentials out of source and logs; separate database runtime and migration privileges. Limit request bodies, batches, fields, parsing complexity, and query cost. Use parameterized queries and allow-listed sort/filter fields.
+
+Threats and planned evidence are in `docs/security/threat-model.md`; prioritized controls reference OWASP ASVS 5.0.0 in `docs/security/verification-checklist.md`. This is not a claim of full standard coverage or certification.
+
+## Test strategy
+
+- Unit: normalization, rule evaluation, and state transitions.
+- Persistence integration: migrations, constraints, idempotency, repository behavior.
+- API/contract: validation, errors, pagination, status codes, and OpenAPI alignment.
+- Authorization: positive, negative, revocation, and object-level checks.
+- Architecture: allowed dependency directions and cycle prevention.
+- End-to-end: synthetic event through explainable alert and optional incident/audit.
+- Performance: benchmark agreed payload, batch, and search sizes.
+- Security/static/dependency: reviewed workflow, source/dependency checks, safe configuration tests.
+
+Tests are deterministic, use synthetic fixtures, and must not contact unauthorized external services.
+
+## Operations
+
+Use separate local/test/deployment profiles and external configuration. Logs are structured and redact sensitive fields; do not log raw event bodies. Liveness reports process state only; readiness gives a safe status. Metrics use bounded labels and avoid source/user identifiers. Define migrations, retention, deletion, backup/restore, and graceful shutdown before stable release. Run instructions and deployment target remain pending until the implementation and owner decisions settle.

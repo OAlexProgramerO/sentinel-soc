@@ -1,0 +1,18 @@
+# Implementation roadmap
+
+This is a dependency-aware proposal, not a schedule promise. Owner-pending decisions and measured workload may change sequencing.
+
+| Milestone | Entry criteria | Tasks | Exit evidence |
+|---|---|---|---|
+| `V0.1.0` Foundation | Phase 0 architecture review; select Maven/DB/auth assumptions | Create Java 21 Spring Boot skeleton and wrapper; add safe profiles/health; migration setup; minimal API error model; least-privilege CI; startup test | Clean Windows/Linux build, startup test, migration test, workflow success |
+| `V0.2.0` Identity/assets | Identity provider and role matrix approved | Integrate OIDC; model subject/role mapping; deny-by-default authorization; asset/source registry if accepted | Positive/negative authorization tests; audited admin changes |
+| `V0.3.0` Ingestion | Event schema, size limits, source identity approved | Synthetic source; validation/normalization; idempotency; bounded event query | Duplicate/conflict/boundary tests and documented event contract |
+| `V0.4.0` Detection | Canonical schema accepted | Versioned deterministic rules; immutable revisions; evidence model | Rule unit tests and explainable match result |
+| `V0.5.0` Alerts | Rule-to-alert behavior approved | Alert creation, state machine, assignment/priority if retained, audit events | Transition/authorization/audit tests |
+| `V0.6.0` Incidents/audit | Incident scope and closure criteria approved | Incident links, notes, timeline, authorized audit query | Synthetic case workflow and audit reconstruction tests |
+| `V0.7.0` Operations | Retention/deployment assumptions decided | Metrics, synthetic dataset, backup/restore instructions, operational guide | Safe health/log evidence and exercised local restore |
+| `V0.8.0` Hardening | Core flow complete | Threat review, dependency/static checks, performance baseline, fix findings | Recorded results; no unresolved critical/high findings without accepted treatment |
+| `V0.9.0` Release candidate | Must stories implemented | Freeze contract, run end-to-end and install validation, review docs | Reproducible candidate and limitations list |
+| `V1.0.0` Stable target | All owner-approved acceptance criteria pass | Resolve blocking findings; publish runbook and release notes after approval | Test evidence, security review, API/doc consistency, owner acceptance |
+
+No tag, release, deployment, or push is part of this plan without explicit owner authorization.
