@@ -1,0 +1,11 @@
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    user: sentinel_migrator
+    password: sentinel_migrator_test
+
+springdoc:
+  api-docs:
+    enabled: true

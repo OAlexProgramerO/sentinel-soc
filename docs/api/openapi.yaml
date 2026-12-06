@@ -3,10 +3,11 @@ info:
   title: Sentinel SOC API
   version: 0.1.0
   description: |
-    Proposed API contract for the V1.0.0 planning baseline. No operation in this document is implemented yet.
+    V0.1.0 Foundation API. Application information and liveness/readiness operations are implemented.
+    Event ingestion, alert, and incident operations below remain proposals for later milestones.
 servers:
-  - url: https://localhost/api/v1
-    description: Local development proposal
+  - url: http://localhost:8080/api/v1
+    description: Local development only; production deployments must use HTTPS.
 security:
   - bearerAuth: []
 tags:
@@ -15,6 +16,18 @@ tags:
   - name: Alerts
   - name: Incidents
 paths:
+  /info:
+    get:
+      tags: [Operations]
+      summary: Get non-sensitive application information
+      security: []
+      responses:
+        '200':
+          description: Application name, version, and API base path
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationInfo'
   /health/live:
     get:
       tags: [Operations]
@@ -34,13 +47,13 @@ paths:
       security: []
       responses:
         '200':
-          description: Ready to serve
+          description: Application is ready to serve requests
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Health'
         '503':
-          description: Not ready; no internal configuration disclosed
+          description: Application is not ready; no internal configuration is disclosed
   /events:
     post:
       tags: [Events]
@@ -128,6 +141,13 @@ components:
       required: true
       schema: { type: string, format: uuid }
   schemas:
+    ApplicationInfo:
+      type: object
+      required: [name, version, apiBasePath]
+      properties:
+        name: { type: string, example: Sentinel SOC }
+        version: { type: string, example: 0.1.0-SNAPSHOT }
+        apiBasePath: { type: string, example: /api/v1 }
     Health:
       type: object
       required: [status]
