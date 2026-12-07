@@ -20,7 +20,7 @@ A modular monolith with a versioned REST API and PostgreSQL/Flyway is the implem
 
 ## Getting started
 
-Use Java 21 and the Maven Wrapper. Run `./mvnw clean verify` (Windows: `mvnw.cmd clean verify`). The default local profile requires PostgreSQL and the database variables documented in `.env.example`; the PostgreSQL integration test uses Testcontainers and is skipped when Docker is unavailable. Read [repository instructions](AGENTS.md), [verification record](docs/verification-record.md), and the relevant documents under `docs/` before extending the foundation.
+Use Java 21 and the Maven Wrapper. Run `./mvnw clean verify` (Windows: `mvnw.cmd clean verify`). To start the local stack, copy `.env.example` to `.env`, set unique values for all three password variables, run `mvnw.cmd clean package`, then run `docker compose up --build`. The app and database ports bind to localhost; PostgreSQL data persists in a named volume. The PostgreSQL integration test uses Testcontainers and is skipped when Docker is unavailable. Read [repository instructions](AGENTS.md), [verification record](docs/verification-record.md), and the relevant documents under `docs/` before extending the foundation.
 
 ## Repository structure
 
@@ -30,7 +30,10 @@ Use Java 21 and the Maven Wrapper. Run `./mvnw clean verify` (Windows: `mvnw.cmd
 ├── .mvn/
 ├── AGENTS.md
 ├── CHANGELOG.md
+├── Dockerfile
 ├── README.md
+├── compose.yaml
+├── docker/postgres/init-roles.sh
 ├── mvnw / mvnw.cmd
 ├── pom.xml
 ├── docs/
@@ -90,7 +93,7 @@ La base implementada usa un monolito modular con API REST versionada y PostgreSQ
 
 ## Cómo empezar
 
-Usa Java 21 y Maven Wrapper. Ejecuta `./mvnw clean verify` (Windows: `mvnw.cmd clean verify`). El perfil local predeterminado requiere PostgreSQL y las variables de base de datos documentadas en `.env.example`; la prueba de integración PostgreSQL usa Testcontainers y se omite cuando Docker no está disponible. Antes de ampliar la base, lee las [instrucciones del repositorio](AGENTS.md), el [registro de verificación](docs/verification-record.md) y los documentos pertinentes de `docs/`.
+Usa Java 21 y Maven Wrapper. Ejecuta `./mvnw clean verify` (Windows: `mvnw.cmd clean verify`). Para iniciar el entorno local, copia `.env.example` a `.env`, establece valores únicos para las tres variables de contraseña, ejecuta `mvnw.cmd clean package` y luego `docker compose up --build`. Los puertos de la aplicación y la base de datos se enlazan a localhost; los datos de PostgreSQL persisten en un volumen con nombre. La prueba de integración PostgreSQL usa Testcontainers y se omite cuando Docker no está disponible. Antes de ampliar la base, lee las [instrucciones del repositorio](AGENTS.md), el [registro de verificación](docs/verification-record.md) y los documentos pertinentes de `docs/`.
 
 ## Estructura del repositorio
 
@@ -100,7 +103,10 @@ Usa Java 21 y Maven Wrapper. Ejecuta `./mvnw clean verify` (Windows: `mvnw.cmd c
 ├── .mvn/
 ├── AGENTS.md
 ├── CHANGELOG.md
+├── Dockerfile
 ├── README.md
+├── compose.yaml
+├── docker/postgres/init-roles.sh
 ├── mvnw / mvnw.cmd
 ├── pom.xml
 ├── docs/

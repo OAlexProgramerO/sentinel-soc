@@ -33,3 +33,42 @@ jobs:
       - name: Build and test
         if: ${{ hashFiles('pom.xml') && hashFiles('mvnw') }}
         run: ./mvnw --batch-mode --no-transfer-progress verify
+      - name: Validate Docker Compose configuration
+        if: ${{ hashFiles('pom.xml') && hashFiles('mvnw') }}
+        env:
+          POSTGRES_ADMIN_PASSWORD: validation-only-admin
+          DB_PASSWORD: validation-only-app
+          DB_MIGRATION_PASSWORD: validation-only-migrator
+        run: docker compose config --quiet
+      - name: Start application and PostgreSQL
+        if: ${{ hashFiles('pom.xml') && hashFiles('mvnw') }}
+        env:
+          POSTGRES_ADMIN_PASSWORD: validation-only-admin
+          DB_PASSWORD: validation-only-app
+          DB_MIGRATION_PASSWORD: validation-only-migrator
+          SERVER_PORT: '18080'
+          POSTGRES_PORT: '15432'
+        run: |
+          docker compose up --detach --build
+          for attempt in {1..45}; do
+            if curl --fail --silent http://127.0.0.1:18080/actuator/health/readiness; then
+              curl --fail --silent http://127.0.0.1:18080/api/v1/info
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose logs
+          exit 1
+      - name: Collect application logs after startup failure
+        if: ${{ failure() && hashFiles('pom.xml') }}
+        run: docker compose logs || true
+      - name: Stop application stack
+        if: ${{ always() && hashFiles('pom.xml') }}
+        run: docker compose down --volumes
+      - name: Publish test reports
+        if: ${{ always() && hashFiles('pom.xml') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: maven-test-reports
+          path: target/surefire-reports/
+          if-no-files-found: ignore

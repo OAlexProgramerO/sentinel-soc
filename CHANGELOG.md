@@ -10,6 +10,7 @@ The Foundation implementation is under recovery review and has not been formally
 
 - Added a Java 21 and Spring Boot modular-monolith application skeleton with local, test, and production configuration profiles.
 - Added application information and liveness/readiness endpoints, safe Problem Details handling, request IDs, Spring Security defaults, PostgreSQL/Flyway wiring, and an initial schema migration.
+- Added a non-root Java runtime image, localhost-bound Docker Compose stack, separate migration/application database roles, and CI startup smoke-check steps.
 - Added unit, MVC security, and PostgreSQL Testcontainers integration tests, plus Maven Wrapper and GitHub Actions verification.
 
 ### Validation
@@ -19,7 +20,7 @@ The Foundation implementation is under recovery review and has not been formally
 
 ### Limitations
 
-- This is a backend foundation, not a functioning SOC workflow. Event ingestion, detection, alerts, incidents, OIDC, container delivery, and production deployment remain out of scope or incomplete.
+- This is a backend foundation, not a functioning SOC workflow. Event ingestion, detection, alerts, incidents, OIDC, and production deployment remain out of scope. Docker startup verification is pending the updated CI run.
 - It is not production-certified and makes no OWASP ASVS compliance claim.
 
 ## [0.0.1] - 2026-12-05
