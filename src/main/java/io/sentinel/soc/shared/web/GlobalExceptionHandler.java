@@ -1,0 +1,117 @@
+package io.sentinel.soc.shared.web;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolationException;
+import java.util.Comparator;
+import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+  private static final Logger LOGGER = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+  @ExceptionHandler(MethodArgumentNotValidException.class)
+  public ResponseEntity<ProblemDetail> handleInvalidArgument(
+      MethodArgumentNotValidException exception, HttpServletRequest request) {
+    List<ProblemDetailsFactory.ValidationError> errors =
+        exception.getBindingResult().getFieldErrors().stream()
+            .map(GlobalExceptionHandler::toValidationError)
+            .sorted(Comparator.comparing(ProblemDetailsFactory.ValidationError::field))
+            .toList();
+    return response(
+        HttpStatus.BAD_REQUEST,
+        "Request validation failed",
+        "One or more request fields are invalid.",
+        "VALIDATION_FAILED",
+        request,
+        errors);
+  }
+
+  @ExceptionHandler({ConstraintViolationException.class, HandlerMethodValidationException.class})
+  public ResponseEntity<ProblemDetail> handleConstraintViolation(
+      Exception exception, HttpServletRequest request) {
+    return response(
+        HttpStatus.BAD_REQUEST,
+        "Request validation failed",
+        "One or more request values are invalid.",
+        "VALIDATION_FAILED",
+        request,
+        List.of());
+  }
+
+  @ExceptionHandler(HttpMessageNotReadableException.class)
+  public ResponseEntity<ProblemDetail> handleUnreadableMessage(
+      HttpMessageNotReadableException exception, HttpServletRequest request) {
+    return response(
+        HttpStatus.BAD_REQUEST,
+        "Malformed request",
+        "The request body is missing or could not be read.",
+        "MALFORMED_REQUEST",
+        request,
+        List.of());
+  }
+
+  @ExceptionHandler({NoHandlerFoundException.class, NoResourceFoundException.class})
+  public ResponseEntity<ProblemDetail> handleNotFound(Exception exception, HttpServletRequest request) {
+    return response(
+        HttpStatus.NOT_FOUND,
+        "Resource not found",
+        "The requested resource does not exist.",
+        "NOT_FOUND",
+        request,
+        List.of());
+  }
+
+  @ExceptionHandler(Exception.class)
+  public ResponseEntity<ProblemDetail> handleUnexpected(
+      Exception exception, HttpServletRequest request) {
+    String requestId = requestId(request);
+    LOGGER.error(
+        "Unhandled request failure requestId={} exceptionType={}",
+        requestId,
+        exception.getClass().getName());
+    return response(
+        HttpStatus.INTERNAL_SERVER_ERROR,
+        "Internal server error",
+        "The request could not be completed.",
+        "INTERNAL_ERROR",
+        request,
+        List.of());
+  }
+
+  private static ProblemDetailsFactory.ValidationError toValidationError(FieldError error) {
+    String message =
+        error.getDefaultMessage() == null ? "Invalid value." : error.getDefaultMessage();
+    return new ProblemDetailsFactory.ValidationError(error.getField(), message);
+  }
+
+  private static ResponseEntity<ProblemDetail> response(
+      HttpStatus status,
+      String title,
+      String detail,
+      String code,
+      HttpServletRequest request,
+      List<ProblemDetailsFactory.ValidationError> errors) {
+    ProblemDetail problem =
+        ProblemDetailsFactory.create(status, title, detail, code, requestId(request), errors);
+    return ResponseEntity.status(status).body(problem);
+  }
+
+  private static String requestId(HttpServletRequest request) {
+    Object requestId = request.getAttribute(RequestIdFilter.ATTRIBUTE_NAME);
+    return requestId instanceof String value ? value : null;
+  }
+}
