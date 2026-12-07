@@ -64,6 +64,10 @@ jobs:
         run: docker compose logs || true
       - name: Stop application stack
         if: ${{ always() && hashFiles('pom.xml') }}
+        env:
+          POSTGRES_ADMIN_PASSWORD: validation-only-admin
+          DB_PASSWORD: validation-only-app
+          DB_MIGRATION_PASSWORD: validation-only-migrator
         run: docker compose down --volumes
       - name: Publish test reports
         if: ${{ always() && hashFiles('pom.xml') }}
