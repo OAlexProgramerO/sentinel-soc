@@ -17,6 +17,7 @@ The Foundation implementation is under recovery review and has not been formally
 
 - `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed on JDK 21: 17 tests, 0 failures, 0 errors, 3 PostgreSQL integration tests skipped because Docker was unavailable; packaging and Spotless passed.
 - GitHub Actions run [47931173582](https://github.com/OAlexProgramerO/sentinel-soc/actions/runs/47931173582) passed on the recovery branch, including its PostgreSQL/Testcontainers tests.
+- GitHub Actions run [47933781330](https://github.com/OAlexProgramerO/sentinel-soc/actions/runs/47933781330) passed Maven verification, Compose configuration, PostgreSQL/application startup and readiness/API smoke checks, teardown, and test report upload.
 
 ### Limitations
 
