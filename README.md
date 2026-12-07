@@ -2,7 +2,7 @@
 
 **Defensive Security Operations Center backend · Java 21 · Spring Boot**
 
-> **Project status:** `V0.0.1` — initial Phase 0 planning and architecture baseline. No application feature is implemented yet.
+> **Project status:** `V0.1.0` Foundation under recovery review. The Java 21 / Spring Boot backend skeleton, health and information endpoints, PostgreSQL/Flyway wiring, security error handling, and CI verification are implemented. Event ingestion, detection, alerts, incidents, and identity-provider integration are not implemented.
 
 Sentinel SOC is a proposed defensive backend/API for authorized event ingestion and normalization, explainable rule-based detection, alert triage, incident investigation, and auditability. It is a portfolio project; it is not an enterprise SIEM, EDR, XDR, or production-certified SOC platform.
 
@@ -14,22 +14,25 @@ Demonstrate a reproducible workflow using synthetic data: authorized source → 
 
 The scope and acceptance criteria are proposals awaiting owner review. Ingestion volume, maximum event/batch sizes, retention, identity provider, deployment target, and repository license remain open decisions. See [open decisions](docs/06-open-decisions.md).
 
-## Architecture proposal
+## Foundation architecture
 
-A modular monolith with a versioned REST API is proposed. PostgreSQL is the relational candidate; bounded synchronous processing is preferred until measurements justify a queue. No microservices, broker, search cluster, cloud deployment, or real external integration is selected. See [architecture overview](docs/architecture/overview.md), [technology baseline](docs/technology-baseline.md), and [ADRs](docs/adr/).
+A modular monolith with a versioned REST API and PostgreSQL/Flyway is the implemented foundation. No event-domain behavior, external integration, OIDC provider, or production deployment is included. See [architecture overview](docs/architecture/overview.md), [technology baseline](docs/technology-baseline.md), and [ADRs](docs/adr/).
 
 ## Getting started
 
-This planning workspace does not yet contain an application or build wrapper. Read [repository instructions](AGENTS.md), [diagnosis](docs/diagnosis.md), the documents under `docs/`, and [the Phase 0 assignment](prompts/CODEX_MASTER_PROMPT.md). Review proposed decisions before beginning implementation at `V0.1.0`.
+Use Java 21 and the Maven Wrapper. Run `./mvnw clean verify` (Windows: `mvnw.cmd clean verify`). The default local profile requires PostgreSQL and the database variables documented in `.env.example`; the PostgreSQL integration test uses Testcontainers and is skipped when Docker is unavailable. Read [repository instructions](AGENTS.md), [verification record](docs/verification-record.md), and the relevant documents under `docs/` before extending the foundation.
 
 ## Repository structure
 
 ```text
 .
 ├── .github/workflows/ci.yml
+├── .mvn/
 ├── AGENTS.md
 ├── CHANGELOG.md
 ├── README.md
+├── mvnw / mvnw.cmd
+├── pom.xml
 ├── docs/
 │   ├── 00-project-charter.md
 │   ├── 01-product-scope.md
@@ -47,7 +50,11 @@ This planning workspace does not yet contain an application or build wrapper. Re
 │   ├── implementation-roadmap.md
 │   ├── security/
 │   └── technology-baseline.md
-└── prompts/CODEX_MASTER_PROMPT.md
+├── prompts/CODEX_MASTER_PROMPT.md
+└── src/
+    ├── main/java/io/sentinel/soc/
+    ├── main/resources/
+    └── test/java/io/sentinel/soc/
 ```
 
 ## Engineering principles
@@ -65,7 +72,7 @@ This planning workspace does not yet contain an application or build wrapper. Re
 
 **Backend defensivo de Centro de Operaciones de Seguridad · Java 21 · Spring Boot**
 
-> **Estado del proyecto:** `V0.0.1` — versión inicial de la planificación y arquitectura de la Fase 0. Aún no hay funcionalidades de aplicación implementadas.
+> **Estado del proyecto:** base `V0.1.0` en revisión de recuperación. Están implementados el esqueleto backend Java 21 / Spring Boot, los endpoints de información y estado, la conexión PostgreSQL/Flyway, el manejo de errores de seguridad y la verificación de CI. Aún no están implementados la ingesta de eventos, detección, alertas, incidentes ni la integración con un proveedor de identidad.
 
 Sentinel SOC es un backend/API defensivo propuesto para recibir y normalizar eventos autorizados, aplicar detecciones explicables basadas en reglas, clasificar alertas, investigar incidentes y mantener auditoría. Es un proyecto de portafolio; no es una plataforma SIEM, EDR, XDR empresarial ni un SOC certificado para producción.
 
@@ -77,22 +84,25 @@ Demostrar un flujo reproducible con datos sintéticos: fuente autorizada → val
 
 El alcance y los criterios de aceptación son propuestas pendientes de revisión del propietario. El volumen de ingesta, tamaños máximos de eventos/lotes, retención, proveedor de identidad, destino de despliegue y licencia del repositorio siguen abiertos. Consulta las [decisiones abiertas](docs/06-open-decisions.md).
 
-## Propuesta de arquitectura
+## Arquitectura de la base
 
-Se propone un monolito modular con una API REST versionada. PostgreSQL es la opción relacional candidata; se prefiere el procesamiento síncrono y acotado hasta que las mediciones justifiquen una cola. No se seleccionaron microservicios, broker, clúster de búsqueda, despliegue en nube ni integraciones externas reales. Consulta el [resumen de arquitectura](docs/architecture/overview.md), la [base tecnológica](docs/technology-baseline.md) y los [ADR](docs/adr/).
+La base implementada usa un monolito modular con API REST versionada y PostgreSQL/Flyway. No incluye comportamiento de dominio de eventos, integraciones externas, proveedor OIDC ni despliegue de producción. Consulta el [resumen de arquitectura](docs/architecture/overview.md), la [base tecnológica](docs/technology-baseline.md) y los [ADR](docs/adr/).
 
 ## Cómo empezar
 
-Este espacio de planificación aún no contiene una aplicación ni un wrapper de compilación. Lee las [instrucciones del repositorio](AGENTS.md), el [diagnóstico](docs/diagnosis.md), los documentos de `docs/` y la [asignación de Fase 0](prompts/CODEX_MASTER_PROMPT.md). Revisa las decisiones propuestas antes de comenzar la implementación en `V0.1.0`.
+Usa Java 21 y Maven Wrapper. Ejecuta `./mvnw clean verify` (Windows: `mvnw.cmd clean verify`). El perfil local predeterminado requiere PostgreSQL y las variables de base de datos documentadas en `.env.example`; la prueba de integración PostgreSQL usa Testcontainers y se omite cuando Docker no está disponible. Antes de ampliar la base, lee las [instrucciones del repositorio](AGENTS.md), el [registro de verificación](docs/verification-record.md) y los documentos pertinentes de `docs/`.
 
 ## Estructura del repositorio
 
 ```text
 .
 ├── .github/workflows/ci.yml
+├── .mvn/
 ├── AGENTS.md
 ├── CHANGELOG.md
 ├── README.md
+├── mvnw / mvnw.cmd
+├── pom.xml
 ├── docs/
 │   ├── 00-project-charter.md
 │   ├── 01-product-scope.md
@@ -110,7 +120,11 @@ Este espacio de planificación aún no contiene una aplicación ni un wrapper de
 │   ├── implementation-roadmap.md
 │   ├── security/
 │   └── technology-baseline.md
-└── prompts/CODEX_MASTER_PROMPT.md
+├── prompts/CODEX_MASTER_PROMPT.md
+└── src/
+    ├── main/java/io/sentinel/soc/
+    ├── main/resources/
+    └── test/java/io/sentinel/soc/
 ```
 
 ## Principios de ingeniería

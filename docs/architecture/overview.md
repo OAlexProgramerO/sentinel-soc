@@ -1,6 +1,6 @@
 # Architecture overview
 
-**Status:** Proposed for `V1.0.0`; implementation has not started.
+**Status:** The modular-monolith foundation is implemented in `V0.1.0`; most domain modules and workflows below remain proposals for later milestones. See [implementation roadmap](../implementation-roadmap.md) and [verification record](../verification-record.md).
 
 ## Recommendation
 

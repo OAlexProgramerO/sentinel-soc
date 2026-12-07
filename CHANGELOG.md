@@ -2,6 +2,26 @@
 
 All notable changes are documented here. The project follows Semantic Versioning principles; milestones before 1.0.0 are not stable production releases.
 
+## [0.1.0] - Unreleased
+
+The Foundation implementation is under recovery review and has not been formally released.
+
+### Added
+
+- Added a Java 21 and Spring Boot modular-monolith application skeleton with local, test, and production configuration profiles.
+- Added application information and liveness/readiness endpoints, safe Problem Details handling, request IDs, Spring Security defaults, PostgreSQL/Flyway wiring, and an initial schema migration.
+- Added unit, MVC security, and PostgreSQL Testcontainers integration tests, plus Maven Wrapper and GitHub Actions verification.
+
+### Validation
+
+- `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed on JDK 21: 17 tests, 0 failures, 0 errors, 3 PostgreSQL integration tests skipped because Docker was unavailable; packaging and Spotless passed.
+- GitHub Actions run [47931173582](https://github.com/OAlexProgramerO/sentinel-soc/actions/runs/47931173582) passed on the recovery branch, including its PostgreSQL/Testcontainers tests.
+
+### Limitations
+
+- This is a backend foundation, not a functioning SOC workflow. Event ingestion, detection, alerts, incidents, OIDC, container delivery, and production deployment remain out of scope or incomplete.
+- It is not production-certified and makes no OWASP ASVS compliance claim.
+
 ## [0.0.1] - 2026-12-05
 
 This is the first official planning baseline. Sentinel SOC application implementation has not started. Application builds and runtime tests have not been performed. Technology choices remain proposals subject to documented owner decisions and implementation compatibility verification.

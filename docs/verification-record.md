@@ -1,5 +1,14 @@
 # Verification record
 
+## Foundation recovery validation — 2026-12-07
+
+- Repository: `C:\Github\sentinel-soc`, branch `recovery/v0.1.0-foundation-clean`, official `origin` URL verified. The recovery branch is published; pull request #2 is open against `main`.
+- `mvnw.cmd --batch-mode --no-transfer-progress clean verify` on Temurin JDK 21.0.11 passed. Maven reported 17 tests, 0 failures, 0 errors, and 3 skipped; the skipped tests require a local Docker daemon. The application JAR was packaged and Spotless passed.
+- GitHub Actions run [47931173582](https://github.com/OAlexProgramerO/sentinel-soc/actions/runs/47931173582) passed on recovery head `8a3b53ac15bc13e597f01d31b85269525180532a`; the CI log shows the PostgreSQL/Testcontainers integration test class passed with 3 tests and no skips.
+- `git diff --check` passed before the documentation updates. CI executed Maven `verify`, including compilation, tests, packaging, and Spotless.
+- Local Docker API was unavailable. A local containerized application startup and local PostgreSQL/Flyway run were therefore not performed. No Docker configuration, OpenAPI schema validation, complete secret scan, or V0.1.0 release has been verified or published in this record.
+- The failed earlier Windows build used JDK 25 and was correctly rejected by the Maven Enforcer rule; rerunning with installed JDK 21 passed.
+
 Date: 2026-12-05
 
 ## Repository and documentation
