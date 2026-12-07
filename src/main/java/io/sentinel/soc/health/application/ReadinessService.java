@@ -23,7 +23,8 @@ public class ReadinessService {
     try (Connection connection = dataSource.getConnection()) {
       return connection.isValid(VALIDATION_TIMEOUT_SECONDS);
     } catch (SQLException exception) {
-      LOGGER.warn("Database readiness check failed exceptionType={}", exception.getClass().getName());
+      LOGGER.warn(
+          "Database readiness check failed exceptionType={}", exception.getClass().getName());
       return false;
     }
   }

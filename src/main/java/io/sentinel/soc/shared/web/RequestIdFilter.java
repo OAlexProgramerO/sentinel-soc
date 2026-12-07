@@ -21,7 +21,8 @@ public class RequestIdFilter extends OncePerRequestFilter {
   public static final String ATTRIBUTE_NAME = RequestIdFilter.class.getName() + ".requestId";
   private static final String MDC_KEY = "requestId";
   private static final Pattern UUID_PATTERN =
-      Pattern.compile("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$");
+      Pattern.compile(
+          "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$");
 
   @Override
   protected void doFilterInternal(

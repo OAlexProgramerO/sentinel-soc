@@ -28,8 +28,7 @@ public class HealthController {
     if (readinessService.isReady()) {
       return ResponseEntity.ok(new HealthResponse("UP"));
     }
-    return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-        .body(new HealthResponse("DOWN"));
+    return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(new HealthResponse("DOWN"));
   }
 
   public record HealthResponse(String status) {}

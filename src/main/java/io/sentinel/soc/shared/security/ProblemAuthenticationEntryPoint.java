@@ -1,6 +1,5 @@
 package io.sentinel.soc.shared.security;
 
-import tools.jackson.databind.json.JsonMapper;
 import io.sentinel.soc.shared.web.ProblemDetailsFactory;
 import io.sentinel.soc.shared.web.RequestIdFilter;
 import jakarta.servlet.ServletException;
@@ -12,6 +11,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.json.JsonMapper;
 
 @Component
 public class ProblemAuthenticationEntryPoint implements AuthenticationEntryPoint {
@@ -24,9 +24,7 @@ public class ProblemAuthenticationEntryPoint implements AuthenticationEntryPoint
 
   @Override
   public void commence(
-      HttpServletRequest request,
-      HttpServletResponse response,
-      AuthenticationException exception)
+      HttpServletRequest request, HttpServletResponse response, AuthenticationException exception)
       throws IOException, ServletException {
     writeProblem(request, response, HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED");
   }

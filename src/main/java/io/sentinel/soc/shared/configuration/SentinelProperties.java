@@ -26,7 +26,9 @@ public class SentinelProperties {
 
   public static class Cors {
 
-    @NotNull @Size(max = 20) private List<String> allowedOrigins = new ArrayList<>();
+    @NotNull
+    @Size(max = 20)
+    private List<String> allowedOrigins = new ArrayList<>();
 
     public List<String> getAllowedOrigins() {
       return allowedOrigins;

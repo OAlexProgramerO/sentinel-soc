@@ -30,35 +30,31 @@ public class SecurityConfiguration {
         .formLogin(formLogin -> formLogin.disable())
         .httpBasic(httpBasic -> httpBasic.disable())
         .logout(logout -> logout.disable())
-        .exceptionHandling(
-            exceptions ->
-                exceptions
-                    .authenticationEntryPoint(authenticationEntryPoint)
-                    .accessDeniedHandler(accessDeniedHandler))
-        .authorizeHttpRequests(
-            authorization ->
-                authorization
-                    .requestMatchers(HttpMethod.OPTIONS, "/**")
-                    .permitAll()
-                    .requestMatchers(
-                        "/api/v1/info",
-                        "/api/v1/health/live",
-                        "/api/v1/health/ready",
-                        "/v3/api-docs",
-                        "/v3/api-docs.yaml",
-                        "/v3/api-docs/**")
-                    .permitAll()
-                    .anyRequest()
-                    .denyAll())
-        .headers(
-            headers ->
-                headers
-                    .contentTypeOptions(Customizer.withDefaults())
-                    .frameOptions(frame -> frame.deny())
-                    .contentSecurityPolicy(
-                        csp ->
-                            csp.policyDirectives(
-                                "default-src 'none'; frame-ancestors 'none'; base-uri 'none'")));
+        .exceptionHandling(exceptions ->
+            exceptions
+                .authenticationEntryPoint(authenticationEntryPoint)
+                .accessDeniedHandler(accessDeniedHandler))
+        .authorizeHttpRequests(authorization ->
+            authorization
+                .requestMatchers(HttpMethod.OPTIONS, "/**")
+                .permitAll()
+                .requestMatchers(
+                    "/api/v1/info",
+                    "/api/v1/health/live",
+                    "/api/v1/health/ready",
+                    "/v3/api-docs",
+                    "/v3/api-docs.yaml",
+                    "/v3/api-docs/**")
+                .permitAll()
+                .anyRequest()
+                .denyAll())
+        .headers(headers ->
+            headers
+                .contentTypeOptions(Customizer.withDefaults())
+                .frameOptions(frame -> frame.deny())
+                .contentSecurityPolicy(csp ->
+                    csp.policyDirectives(
+                        "default-src 'none'; frame-ancestors 'none'; base-uri 'none'")));
     return http.build();
   }
 
