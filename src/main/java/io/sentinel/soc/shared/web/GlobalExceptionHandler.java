@@ -65,7 +65,8 @@ public class GlobalExceptionHandler {
   }
 
   @ExceptionHandler({NoHandlerFoundException.class, NoResourceFoundException.class})
-  public ResponseEntity<ProblemDetail> handleNotFound(Exception exception, HttpServletRequest request) {
+  public ResponseEntity<ProblemDetail> handleNotFound(
+      Exception exception, HttpServletRequest request) {
     return response(
         HttpStatus.NOT_FOUND,
         "Resource not found",

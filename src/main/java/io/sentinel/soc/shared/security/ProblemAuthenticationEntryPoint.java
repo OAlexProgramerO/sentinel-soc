@@ -1,6 +1,5 @@
 package io.sentinel.soc.shared.security;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.sentinel.soc.shared.web.ProblemDetailsFactory;
 import io.sentinel.soc.shared.web.RequestIdFilter;
 import jakarta.servlet.ServletException;
@@ -12,21 +11,20 @@ import org.springframework.http.MediaType;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.json.JsonMapper;
 
 @Component
 public class ProblemAuthenticationEntryPoint implements AuthenticationEntryPoint {
 
-  private final ObjectMapper objectMapper;
+  private final JsonMapper jsonMapper;
 
-  public ProblemAuthenticationEntryPoint(ObjectMapper objectMapper) {
-    this.objectMapper = objectMapper;
+  public ProblemAuthenticationEntryPoint(JsonMapper jsonMapper) {
+    this.jsonMapper = jsonMapper;
   }
 
   @Override
   public void commence(
-      HttpServletRequest request,
-      HttpServletResponse response,
-      AuthenticationException exception)
+      HttpServletRequest request, HttpServletResponse response, AuthenticationException exception)
       throws IOException, ServletException {
     writeProblem(request, response, HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED");
   }
@@ -36,7 +34,7 @@ public class ProblemAuthenticationEntryPoint implements AuthenticationEntryPoint
       HttpServletResponse response,
       HttpStatus status,
       String code,
-      ObjectMapper objectMapper)
+      JsonMapper jsonMapper)
       throws IOException {
     Object requestId = request.getAttribute(RequestIdFilter.ATTRIBUTE_NAME);
     var problem =
@@ -52,12 +50,12 @@ public class ProblemAuthenticationEntryPoint implements AuthenticationEntryPoint
     response.setStatus(status.value());
     response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
     response.setCharacterEncoding(java.nio.charset.StandardCharsets.UTF_8.name());
-    objectMapper.writeValue(response.getOutputStream(), problem);
+    jsonMapper.writeValue(response.getOutputStream(), problem);
   }
 
   private void writeProblem(
       HttpServletRequest request, HttpServletResponse response, HttpStatus status, String code)
       throws IOException {
-    writeProblem(request, response, status, code, objectMapper);
+    writeProblem(request, response, status, code, jsonMapper);
   }
 }
