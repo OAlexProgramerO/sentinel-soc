@@ -24,8 +24,10 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-@WebMvcTest(controllers = {ApplicationInfoController.class, HealthController.class})
+@WebMvcTest
 @Import({
+  ApplicationInfoController.class,
+  HealthController.class,
   SecurityConfiguration.class,
   ProblemAuthenticationEntryPoint.class,
   ProblemAccessDeniedHandler.class,
