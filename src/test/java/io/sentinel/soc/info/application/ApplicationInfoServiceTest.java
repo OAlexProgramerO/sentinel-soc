@@ -11,8 +11,8 @@ class ApplicationInfoServiceTest {
   @Test
   void returnsBuildMetadataAndVersionedApiPath() {
     Properties properties = new Properties();
-    properties.setProperty("build.name", "Sentinel SOC");
-    properties.setProperty("build.version", "0.1.0-SNAPSHOT");
+    properties.setProperty("name", "Sentinel SOC");
+    properties.setProperty("version", "0.1.0-SNAPSHOT");
 
     ApplicationInfoService service = new ApplicationInfoService(new BuildProperties(properties));
 

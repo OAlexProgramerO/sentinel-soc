@@ -1,6 +1,6 @@
 package io.sentinel.soc.shared.security;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -13,10 +13,10 @@ import org.springframework.stereotype.Component;
 @Component
 public class ProblemAccessDeniedHandler implements AccessDeniedHandler {
 
-  private final ObjectMapper objectMapper;
+  private final JsonMapper jsonMapper;
 
-  public ProblemAccessDeniedHandler(ObjectMapper objectMapper) {
-    this.objectMapper = objectMapper;
+  public ProblemAccessDeniedHandler(JsonMapper jsonMapper) {
+    this.jsonMapper = jsonMapper;
   }
 
   @Override
@@ -26,6 +26,6 @@ public class ProblemAccessDeniedHandler implements AccessDeniedHandler {
       AccessDeniedException exception)
       throws IOException, ServletException {
     ProblemAuthenticationEntryPoint.writeProblem(
-        request, response, HttpStatus.FORBIDDEN, "ACCESS_DENIED", objectMapper);
+        request, response, HttpStatus.FORBIDDEN, "ACCESS_DENIED", jsonMapper);
   }
 }
