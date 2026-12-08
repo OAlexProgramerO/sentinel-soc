@@ -46,6 +46,14 @@ public class SecurityConfiguration {
                     "/v3/api-docs.yaml",
                     "/v3/api-docs/**")
                 .permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/assets", "/api/v1/assets/**")
+                .hasAuthority(SentinelRole.ASSET_READ)
+                .requestMatchers(HttpMethod.POST, "/api/v1/assets")
+                .hasAuthority(SentinelRole.ASSET_MANAGE)
+                .requestMatchers(HttpMethod.POST, "/api/v1/assets/*/deactivate")
+                .hasAuthority(SentinelRole.ASSET_MANAGE)
+                .requestMatchers(HttpMethod.PUT, "/api/v1/assets/**")
+                .hasAuthority(SentinelRole.ASSET_MANAGE)
                 .anyRequest()
                 .denyAll())
         .headers(headers ->

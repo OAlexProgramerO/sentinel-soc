@@ -1,5 +1,6 @@
 package io.sentinel.soc.shared.web;
 
+import io.sentinel.soc.shared.security.IdentityMappingException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import java.util.Comparator;
@@ -10,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -72,6 +74,30 @@ public class GlobalExceptionHandler {
         "Resource not found",
         "The requested resource does not exist.",
         "NOT_FOUND",
+        request,
+        List.of());
+  }
+
+  @ExceptionHandler(AuthenticationException.class)
+  public ResponseEntity<ProblemDetail> handleAuthenticationRequired(
+      AuthenticationException exception, HttpServletRequest request) {
+    return response(
+        HttpStatus.UNAUTHORIZED,
+        "Authentication required",
+        "Authentication is required to access this resource.",
+        "UNAUTHENTICATED",
+        request,
+        List.of());
+  }
+
+  @ExceptionHandler(IdentityMappingException.class)
+  public ResponseEntity<ProblemDetail> handleIdentityNotMapped(
+      IdentityMappingException exception, HttpServletRequest request) {
+    return response(
+        HttpStatus.FORBIDDEN,
+        "Access denied",
+        "The authenticated identity is not mapped to an application actor.",
+        "IDENTITY_NOT_MAPPED",
         request,
         List.of());
   }

@@ -11,6 +11,9 @@ public enum SentinelRole {
   private final String authority;
   private final Set<String> permissions;
 
+  public static final String ASSET_READ = "asset:read";
+  public static final String ASSET_MANAGE = "asset:manage";
+
   SentinelRole(String authority, Set<String> permissions) {
     this.authority = authority;
     this.permissions = permissions;

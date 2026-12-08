@@ -2,6 +2,7 @@ package io.sentinel.soc.shared.security;
 
 import static org.mockito.BDDMockito.given;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -21,6 +22,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -88,6 +90,23 @@ class SecurityWebMvcTest {
         .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
         .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"))
         .andExpect(jsonPath("$.requestId").exists());
+  }
+
+  @Test
+  void deniesAnonymousAssetRead() throws Exception {
+    mockMvc.perform(get("/api/v1/assets")).andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  @WithMockUser(authorities = SentinelRole.ASSET_READ)
+  void deniesAssetCreationWithoutManagementPermission() throws Exception {
+    mockMvc.perform(post("/api/v1/assets")).andExpect(status().isForbidden());
+  }
+
+  @Test
+  @WithMockUser(authorities = "ROLE_UNKNOWN")
+  void deniesUnknownRoleOnAssetRead() throws Exception {
+    mockMvc.perform(get("/api/v1/assets")).andExpect(status().isForbidden());
   }
 
   @Test
