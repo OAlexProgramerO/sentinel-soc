@@ -19,6 +19,9 @@ Status meanings: **Proposed** is a reversible engineering recommendation; **Owne
 | Q-013 | Runtime languages | English technical artifacts; deliberate i18n later if requested | Product scope | Deferred |
 | Q-014 | Incident scope/state | Include basic incidents only if owner accepts proposed states and closure rules | V1 scope | Owner-pending |
 | Q-015 | Workspace identity | The V0.0.1 checkout was verified as the designated official repository, on branch `main`, with `origin` set to the official GitHub repository; it had no prior commits | Release provenance | Resolved for V0.0.1; future checkouts must still be verified |
+| Q-016 | V0.2 role and asset permissions | Proposed: `SOC_ADMIN` manages assets; `SOC_ANALYST` and `SOC_AUDITOR` read assets; unknown roles receive no asset permissions. Assign roles only from a trusted authentication adapter. | Provider group mapping and asset disclosure | Proposed; owner approval pending |
+| Q-017 | Minimal V0.2 asset fields and lifecycle | Proposed: server-generated UUID, name, enumerated type, optional bounded description, active/inactive status, and UTC timestamps; omit external IDs and secrets. Permit deactivation without deletion or reactivation in this milestone. | API compatibility and inventory semantics | Proposed; owner approval pending |
+| Q-018 | Source registry scope | Defer source registry and source credentials until source identity, first source, ingestion scope, and provider are decided. V0.2 asset records do not imply event-ingestion authorization. | Avoids an unauthenticated source identity model | Owner-pending |
 
 ## Phase 0 recommendations
 
