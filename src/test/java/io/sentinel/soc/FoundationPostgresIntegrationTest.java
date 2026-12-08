@@ -65,7 +65,7 @@ class FoundationPostgresIntegrationTest {
     mockMvc
         .perform(get("/api/v1/info"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.version").value("0.1.0-SNAPSHOT"));
+        .andExpect(jsonPath("$.version").value("0.2.0-SNAPSHOT"));
     mockMvc
         .perform(get("/api/v1/health/ready"))
         .andExpect(status().isOk())

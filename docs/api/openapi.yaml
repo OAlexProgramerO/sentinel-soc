@@ -1,9 +1,9 @@
 openapi: 3.1.0
 info:
   title: Sentinel SOC API
-  version: 0.1.0
+  version: 0.2.0
   description: |
-    V0.1.0 Foundation API. Application information and liveness/readiness operations are implemented.
+    V0.2.0-SNAPSHOT API. Application information and liveness/readiness operations are implemented.
     Event ingestion, alert, and incident operations below remain proposals for later milestones.
 servers:
   - url: http://localhost:8080/api/v1
@@ -146,7 +146,7 @@ components:
       required: [name, version, apiBasePath]
       properties:
         name: { type: string, example: Sentinel SOC }
-        version: { type: string, example: 0.1.0-SNAPSHOT }
+        version: { type: string, example: 0.2.0-SNAPSHOT }
         apiBasePath: { type: string, example: /api/v1 }
     Health:
       type: object

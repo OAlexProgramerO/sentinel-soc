@@ -13,7 +13,7 @@
 
     <groupId>io.sentinel</groupId>
     <artifactId>sentinel-soc</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.2.0-SNAPSHOT</version>
     <name>Sentinel SOC</name>
     <description>Defensive security operations backend foundation</description>
 
