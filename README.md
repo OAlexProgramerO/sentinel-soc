@@ -2,7 +2,7 @@
 
 **Defensive Security Operations Center backend · Java 21 · Spring Boot**
 
-> **Project status:** `V0.1.0` Foundation under recovery review. The Java 21 / Spring Boot backend skeleton, health and information endpoints, PostgreSQL/Flyway wiring, security error handling, and CI verification are implemented. Event ingestion, detection, alerts, incidents, and identity-provider integration are not implemented.
+> **Project status:** The `V0.1.0` Foundation is merged into `main`; `V0.2.0-SNAPSHOT` Identity & Assets is under development. The Java 21 / Spring Boot backend skeleton, health and information endpoints, PostgreSQL/Flyway wiring, security error handling, and CI verification are implemented. Event ingestion, detection, alerts, incidents, and identity-provider integration are not implemented. The identity provider remains owner-pending.
 
 Sentinel SOC is a proposed defensive backend/API for authorized event ingestion and normalization, explainable rule-based detection, alert triage, incident investigation, and auditability. It is a portfolio project; it is not an enterprise SIEM, EDR, XDR, or production-certified SOC platform.
 
@@ -75,7 +75,7 @@ Use Java 21 and the Maven Wrapper. Run `./mvnw clean verify` (Windows: `mvnw.cmd
 
 **Backend defensivo de Centro de Operaciones de Seguridad · Java 21 · Spring Boot**
 
-> **Estado del proyecto:** base `V0.1.0` en revisión de recuperación. Están implementados el esqueleto backend Java 21 / Spring Boot, los endpoints de información y estado, la conexión PostgreSQL/Flyway, el manejo de errores de seguridad y la verificación de CI. Aún no están implementados la ingesta de eventos, detección, alertas, incidentes ni la integración con un proveedor de identidad.
+> **Estado del proyecto:** la base `V0.1.0` está integrada en `main`; `V0.2.0-SNAPSHOT` Identidad y Activos está en desarrollo. Están implementados el esqueleto backend Java 21 / Spring Boot, los endpoints de información y estado, la conexión PostgreSQL/Flyway, el manejo de errores de seguridad y la verificación de CI. Aún no están implementados la ingesta de eventos, detección, alertas, incidentes ni la integración con un proveedor de identidad. El proveedor de identidad sigue pendiente de decisión del propietario.
 
 Sentinel SOC es un backend/API defensivo propuesto para recibir y normalizar eventos autorizados, aplicar detecciones explicables basadas en reglas, clasificar alertas, investigar incidentes y mantener auditoría. Es un proyecto de portafolio; no es una plataforma SIEM, EDR, XDR empresarial ni un SOC certificado para producción.
 

@@ -4,7 +4,7 @@ All notable changes are documented here. The project follows Semantic Versioning
 
 ## [0.1.0] - Unreleased
 
-The Foundation implementation is under recovery review and has not been formally released.
+The Foundation implementation is merged into `main` but has not been formally released or tagged as `v0.1.0`.
 
 ### Added
 

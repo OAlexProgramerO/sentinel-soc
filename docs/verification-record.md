@@ -1,5 +1,12 @@
 # Verification record
 
+## V0.2.0 baseline review — 2026-12-08
+
+- Verified the repository root `C:\Github\sentinel-soc`, `main` at `ab23278a00ca97e28c8c4e60e8919a2ae6963359`, and `origin` at `https://github.com/OAlexProgramerO/sentinel-soc.git`. The local `main` was fast-forwarded from origin; the worktree was clean before this review.
+- GitHub Actions run [47934671378](https://github.com/OAlexProgramerO/sentinel-soc/actions/runs/47934671378) passed on the V0.1.0 merge commit, including Maven verification, PostgreSQL/Testcontainers, Compose startup, readiness/API smoke checks, teardown, and test-report publication.
+- Local baseline `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed on Temurin JDK 21.0.11: 17 tests, 0 failures, 0 errors, and 3 PostgreSQL tests skipped because the local Docker daemon is unavailable. Packaging and Spotless passed.
+- Identity provider decision Q-004 remains owner-pending. OIDC integration is not part of this implementation unless the owner first selects the provider/configuration.
+
 ## Foundation recovery validation — 2026-12-07
 
 - Repository: `C:\Github\sentinel-soc`, branch `recovery/v0.1.0-foundation-clean`, official `origin` URL verified. The recovery branch is published; pull request #2 is open against `main`.
