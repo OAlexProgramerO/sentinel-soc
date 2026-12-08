@@ -1,5 +1,15 @@
 # Verification record
 
+## V0.2.0 identity and assets implementation — 2026-12-08
+
+- Implemented provider-independent actor/role primitives and the bounded synthetic asset registry. Identity provider integration and role approval remain pending (Q-004 and Q-016); source registry remains deferred (Q-018).
+- `mvnw.cmd --batch-mode --no-transfer-progress spotless:apply clean verify` passed on Temurin JDK 21.0.11.10: 47 tests, 0 failures, 0 errors, 8 PostgreSQL integration tests skipped because Docker is unavailable locally. Packaging and Spotless passed.
+- GitHub Actions run [48179428305](https://github.com/OAlexProgramerO/sentinel-soc/actions/runs/48179428305) passed on `533b4666649e539de063b97c154801796758ec9e`: Java 21 Maven verification, all 47 tests including PostgreSQL/Testcontainers with no skips, Compose configuration, application/PostgreSQL startup, readiness and API smoke checks, teardown, and report upload.
+- The first hosted run [48179146976](https://github.com/OAlexProgramerO/sentinel-soc/actions/runs/48179146976) exposed an integration test that counted actors created by other methods sharing the same PostgreSQL container. Commit `533b466` scoped the count to this test's two issuer-qualified subjects; the complete hosted workflow then passed.
+- OpenAPI 3.1 YAML parsed with PyYAML, all local component references resolved, the CI workflow YAML parsed, repository Markdown relative references resolved, and `git diff --check` passed. README contains one `## Español` section after its English section; technical implementation and docs use English.
+- Secret-pattern review found only known validation-only CI values, environment-variable references, and non-production test database credentials. No private key or committed production credential was found. This is a pattern review, not a complete secret-scanner result.
+- Local Docker was unavailable. PostgreSQL lifecycle, audit rollback, and runtime audit-mutation denial were validated by hosted CI, not locally. No identity provider, sign-in/token validation, production deployment, penetration test, or full security scan is claimed.
+
 ## V0.2.0 baseline review — 2026-12-08
 
 - Verified the repository root `C:\Github\sentinel-soc`, `main` at `ab23278a00ca97e28c8c4e60e8919a2ae6963359`, and `origin` at `https://github.com/OAlexProgramerO/sentinel-soc.git`. The local `main` was fast-forwarded from origin; the worktree was clean before this review.

@@ -22,6 +22,7 @@ Status meanings: **Proposed** is a reversible engineering recommendation; **Owne
 | Q-016 | V0.2 role and asset permissions | Proposed: `SOC_ADMIN` manages assets; `SOC_ANALYST` and `SOC_AUDITOR` read assets; unknown roles receive no asset permissions. Assign roles only from a trusted authentication adapter. | Provider group mapping and asset disclosure | Proposed; owner approval pending |
 | Q-017 | Minimal V0.2 asset fields and lifecycle | Proposed: server-generated UUID, name, enumerated type, optional bounded description, active/inactive status, and UTC timestamps; omit external IDs and secrets. Permit deactivation without deletion or reactivation in this milestone. | API compatibility and inventory semantics | Proposed; owner approval pending |
 | Q-018 | Source registry scope | Defer source registry and source credentials until source identity, first source, ingestion scope, and provider are decided. V0.2 asset records do not imply event-ingestion authorization. | Avoids an unauthenticated source identity model | Owner-pending |
+| Q-019 | V0.2 identity integration boundary | Keep actor and proposed-role primitives provider-independent until Q-004 selects a provider; deployable authentication/claim mapping is not supplied by these primitives. | Prevents an unreviewed identity-provider commitment | Proposed; owner approval pending |
 
 ## Phase 0 recommendations
 

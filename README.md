@@ -2,7 +2,7 @@
 
 **Defensive Security Operations Center backend · Java 21 · Spring Boot**
 
-> **Project status:** The `V0.1.0` Foundation is merged into `main`; `V0.2.0-SNAPSHOT` Identity & Assets is under development. The Java 21 / Spring Boot backend skeleton, health and information endpoints, PostgreSQL/Flyway wiring, security error handling, and CI verification are implemented. Event ingestion, detection, alerts, incidents, and identity-provider integration are not implemented. The identity provider remains owner-pending.
+> **Project status:** The `V0.1.0` Foundation is merged into `main`; `V0.2.0-SNAPSHOT` Identity & Assets is under development. The Java 21 / Spring Boot backend, health and information endpoints, PostgreSQL/Flyway wiring, provider-independent actor and proposed-role primitives, bounded synthetic asset registry, and CI verification are implemented. No identity provider or sign-in flow is configured; Q-004 remains owner-pending. Event ingestion, detection, alerts, and incidents are not implemented.
 
 Sentinel SOC is a proposed defensive backend/API for authorized event ingestion and normalization, explainable rule-based detection, alert triage, incident investigation, and auditability. It is a portfolio project; it is not an enterprise SIEM, EDR, XDR, or production-certified SOC platform.
 
@@ -16,7 +16,7 @@ The scope and acceptance criteria are proposals awaiting owner review. Ingestion
 
 ## Foundation architecture
 
-A modular monolith with a versioned REST API and PostgreSQL/Flyway is the implemented foundation. No event-domain behavior, external integration, OIDC provider, or production deployment is included. See [architecture overview](docs/architecture/overview.md), [technology baseline](docs/technology-baseline.md), and [ADRs](docs/adr/).
+A modular monolith with a versioned REST API and PostgreSQL/Flyway is the implemented foundation. The asset API provides synthetic asset registration, bounded reads, active record updates, and deactivation with transactional audit entries. Provider-independent actor/role primitives do not provide authentication; an identity provider, event-domain behavior, external integration, and production deployment are not included. See [architecture overview](docs/architecture/overview.md), [technology baseline](docs/technology-baseline.md), and [ADRs](docs/adr/).
 
 ## Getting started
 
@@ -75,7 +75,7 @@ Use Java 21 and the Maven Wrapper. Run `./mvnw clean verify` (Windows: `mvnw.cmd
 
 **Backend defensivo de Centro de Operaciones de Seguridad · Java 21 · Spring Boot**
 
-> **Estado del proyecto:** la base `V0.1.0` está integrada en `main`; `V0.2.0-SNAPSHOT` Identidad y Activos está en desarrollo. Están implementados el esqueleto backend Java 21 / Spring Boot, los endpoints de información y estado, la conexión PostgreSQL/Flyway, el manejo de errores de seguridad y la verificación de CI. Aún no están implementados la ingesta de eventos, detección, alertas, incidentes ni la integración con un proveedor de identidad. El proveedor de identidad sigue pendiente de decisión del propietario.
+> **Estado del proyecto:** la base `V0.1.0` está integrada en `main`; `V0.2.0-SNAPSHOT` Identidad y Activos está en desarrollo. Están implementados el backend Java 21 / Spring Boot, los endpoints de información y estado, la conexión PostgreSQL/Flyway, las primitivas independientes del proveedor para actores y roles propuestos, el registro acotado de activos sintéticos y la verificación de CI. No hay proveedor de identidad ni flujo de inicio de sesión configurado; Q-004 sigue pendiente del propietario. Aún no están implementados la ingesta de eventos, detección, alertas ni incidentes.
 
 Sentinel SOC es un backend/API defensivo propuesto para recibir y normalizar eventos autorizados, aplicar detecciones explicables basadas en reglas, clasificar alertas, investigar incidentes y mantener auditoría. Es un proyecto de portafolio; no es una plataforma SIEM, EDR, XDR empresarial ni un SOC certificado para producción.
 
@@ -89,7 +89,7 @@ El alcance y los criterios de aceptación son propuestas pendientes de revisión
 
 ## Arquitectura de la base
 
-La base implementada usa un monolito modular con API REST versionada y PostgreSQL/Flyway. No incluye comportamiento de dominio de eventos, integraciones externas, proveedor OIDC ni despliegue de producción. Consulta el [resumen de arquitectura](docs/architecture/overview.md), la [base tecnológica](docs/technology-baseline.md) y los [ADR](docs/adr/).
+La base implementada usa un monolito modular con API REST versionada y PostgreSQL/Flyway. La API de activos permite registrar activos sintéticos, realizar lecturas acotadas, actualizar registros activos y desactivarlos con entradas de auditoría transaccionales. Las primitivas independientes del proveedor para actores/roles no proporcionan autenticación; no se incluyen proveedor de identidad, comportamiento de dominio de eventos, integraciones externas ni despliegue de producción. Consulta el [resumen de arquitectura](docs/architecture/overview.md), la [base tecnológica](docs/technology-baseline.md) y los [ADR](docs/adr/).
 
 ## Cómo empezar
 

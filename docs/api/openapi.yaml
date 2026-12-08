@@ -3,8 +3,10 @@ info:
   title: Sentinel SOC API
   version: 0.2.0
   description: |
-    V0.2.0-SNAPSHOT API. Application information and liveness/readiness operations are implemented.
-    Event ingestion, alert, and incident operations below remain proposals for later milestones.
+    V0.2.0-SNAPSHOT API. Application information, health operations, and the synthetic asset registry are implemented.
+    The bearerAuth requirement describes the principal expected from a trusted authentication adapter; no
+    identity provider, token validation, or sign-in flow is configured in this milestone. Event ingestion,
+    alert, and incident operations below remain proposals for later milestones.
 servers:
   - url: http://localhost:8080/api/v1
     description: Local development only; production deployments must use HTTPS.
@@ -12,10 +14,116 @@ security:
   - bearerAuth: []
 tags:
   - name: Operations
+  - name: Assets
   - name: Events
   - name: Alerts
   - name: Incidents
 paths:
+  /assets:
+    get:
+      tags: [Assets]
+      summary: List assets with bounded pagination
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 0, maximum: 1000, default: 0 }
+        - in: query
+          name: size
+          schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+      responses:
+        '200':
+          description: Bounded asset page
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssetPage' }
+        '401': { description: Authentication required }
+        '403': { description: Asset read permission is required }
+        '400': { description: Invalid page request }
+    post:
+      tags: [Assets]
+      summary: Register a synthetic monitored asset
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AssetInput' }
+      responses:
+        '201':
+          description: Asset registered and audited
+          headers:
+            Location: { schema: { type: string, format: uri-reference } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Asset' }
+        '400': { description: Invalid asset fields }
+        '401': { description: Authentication required }
+        '403': { description: Asset management permission is required }
+  /assets/{assetId}:
+    parameters:
+      - in: path
+        name: assetId
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Assets]
+      summary: Get an asset
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Asset record
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Asset' }
+        '401': { description: Authentication required }
+        '403': { description: Asset read permission is required }
+        '404': { description: Asset not found }
+    put:
+      tags: [Assets]
+      summary: Update an active asset
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AssetInput' }
+      responses:
+        '200':
+          description: Asset updated and audited
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Asset' }
+        '400': { description: Invalid asset fields }
+        '401': { description: Authentication required }
+        '403': { description: Asset management permission is required }
+        '404': { description: Asset not found }
+        '409': { description: Asset is inactive }
+  /assets/{assetId}/deactivate:
+    parameters:
+      - in: path
+        name: assetId
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [Assets]
+      summary: Deactivate an active asset
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Asset deactivated and audited
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Asset' }
+        '401': { description: Authentication required }
+        '403': { description: Asset management permission is required }
+        '404': { description: Asset not found }
+        '409': { description: Asset is already inactive }
   /info:
     get:
       tags: [Operations]
@@ -141,6 +249,35 @@ components:
       required: true
       schema: { type: string, format: uuid }
   schemas:
+    AssetInput:
+      type: object
+      additionalProperties: false
+      required: [name, assetType]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 128 }
+        assetType: { type: string, enum: [WORKSTATION, SERVER, APPLICATION, NETWORK_DEVICE] }
+        description: { type: [string, 'null'], maxLength: 1000 }
+    Asset:
+      type: object
+      required: [id, name, assetType, status, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        assetType: { type: string, enum: [WORKSTATION, SERVER, APPLICATION, NETWORK_DEVICE] }
+        description: { type: [string, 'null'] }
+        status: { type: string, enum: [ACTIVE, INACTIVE] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    AssetPage:
+      type: object
+      required: [items, page, size, hasNext]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Asset' }
+        page: { type: integer, minimum: 0, maximum: 1000 }
+        size: { type: integer, minimum: 1, maximum: 100 }
+        hasNext: { type: boolean }
     ApplicationInfo:
       type: object
       required: [name, version, apiBasePath]

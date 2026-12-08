@@ -5,7 +5,7 @@ This is a dependency-aware proposal, not a schedule promise. Owner-pending decis
 | Milestone | Entry criteria | Tasks | Exit evidence |
 |---|---|---|---|
 | `V0.1.0` Foundation | Phase 0 architecture review; select Maven/DB/auth assumptions | Create Java 21 Spring Boot skeleton and wrapper; add safe profiles/health; migration setup; minimal API error model; least-privilege CI; startup test | Clean Windows/Linux build, startup test, migration test, workflow success |
-| `V0.2.0` Identity/assets | Identity provider and role matrix approved | Integrate OIDC; model subject/role mapping; deny-by-default authorization; asset/source registry if accepted | Positive/negative authorization tests; audited admin changes |
+| `V0.2.0` Identity/assets | Identity provider and role matrix approved | Provider-independent actor/role primitives, deny-by-default asset authorization, synthetic asset registry | Positive/negative authorization tests; audited changes. OIDC/provider integration remains owner-pending; source registry deferred. |
 | `V0.3.0` Ingestion | Event schema, size limits, source identity approved | Synthetic source; validation/normalization; idempotency; bounded event query | Duplicate/conflict/boundary tests and documented event contract |
 | `V0.4.0` Detection | Canonical schema accepted | Versioned deterministic rules; immutable revisions; evidence model | Rule unit tests and explainable match result |
 | `V0.5.0` Alerts | Rule-to-alert behavior approved | Alert creation, state machine, assignment/priority if retained, audit events | Transition/authorization/audit tests |

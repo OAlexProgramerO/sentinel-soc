@@ -2,6 +2,23 @@
 
 All notable changes are documented here. The project follows Semantic Versioning principles; milestones before 1.0.0 are not stable production releases.
 
+## [0.2.0] - Unreleased
+
+### Added
+
+- Added provider-independent actor identity mapping and proposed role-to-permission primitives. No identity provider, sign-in flow, or OIDC integration is included; Q-004 remains owner-pending.
+- Added a bounded synthetic asset registry API with create, read, update, and deactivate operations. Successful mutations append audit entries transactionally; asset deletion and reactivation are not provided.
+- Added PostgreSQL migrations, least-privilege runtime grants, unit, MVC, and PostgreSQL integration coverage for the identity and asset foundation.
+
+### Limitations
+
+- Role names and permissions remain proposals pending owner approval (Q-016). An upstream trusted authentication adapter must supply the typed principal and trusted authorities; this milestone does not authenticate requests by itself.
+- Source registration and ingestion credentials remain deferred (Q-018). No event-ingestion authorization is implied by asset registration.
+
+### Validation
+
+- Java 21 `clean verify` passed locally: 47 tests, 0 failures, 0 errors, 8 Docker-dependent PostgreSQL integration tests skipped. GitHub Actions run [48179428305](https://github.com/OAlexProgramerO/sentinel-soc/actions/runs/48179428305) passed all tests, PostgreSQL/Testcontainers, Compose validation and startup, readiness/API smoke checks, teardown, and report upload.
+
 ## [0.1.0] - Unreleased
 
 The Foundation implementation is merged into `main` but has not been formally released or tagged as `v0.1.0`.
@@ -21,7 +38,7 @@ The Foundation implementation is merged into `main` but has not been formally re
 
 ### Limitations
 
-- This is a backend foundation, not a functioning SOC workflow. Event ingestion, detection, alerts, incidents, OIDC, and production deployment remain out of scope. Docker startup verification is pending the updated CI run.
+- This is a backend foundation, not a functioning SOC workflow. Event ingestion, detection, alerts, incidents, OIDC, and production deployment remain out of scope. Docker startup and readiness were verified by the GitHub Actions run above.
 - It is not production-certified and makes no OWASP ASVS compliance claim.
 
 ## [0.0.1] - 2026-12-05

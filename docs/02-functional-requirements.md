@@ -23,7 +23,7 @@ Priorities are a **Phase 0 proposal**. Final product commitments remain subject 
 
 ### Assets and sources
 
-- **FR-AST-001 (Should):** maintain minimal monitored asset records.
+- **FR-AST-001 (Should):** maintain minimal monitored asset records. V0.2 implements a synthetic asset registry with bounded pagination, active-asset updates, and deactivation; each successful mutation appends an audit entry in the same transaction.
 - **FR-AST-002 (Should):** represent source identity and ingestion scope.
 - **FR-AST-003 (Must):** exclude secrets and unnecessary personal data from metadata.
 

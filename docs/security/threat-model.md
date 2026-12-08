@@ -1,6 +1,6 @@
 # Threat model
 
-**Status:** Proposed design, not an implementation assessment. Method: STRIDE. Likelihood and impact use Low/Medium/High planning ratings. Verification items map to `docs/security/verification-checklist.md`; no control is claimed as implemented.
+**Status:** Proposed design; only explicitly recorded implementation evidence is verified. Method: STRIDE. Likelihood and impact use Low/Medium/High planning ratings. Verification items map to `docs/security/verification-checklist.md`; no control is claimed as secure or fully implemented solely because a component exists.
 
 ## Assets and trust boundaries
 
@@ -24,3 +24,5 @@ Assets: identity/session claims, source credentials, event and normalized data, 
 ## Security choices and open limits
 
 Use OIDC through maintained Spring Security integration; select provider before IAM implementation. Require TLS outside local development. Keep database runtime credentials least-privileged and migrations separately authorized. Retention/deletion, rate-limit placement, backup target, and deployment network boundaries require owner decisions. Threat model must be revisited when real integrations, multi-tenancy, or deployment are proposed.
+
+V0.2 evidence covers proposed-role permission checks for asset routes, actor resolution from a typed principal, bounded asset pagination, validation, transactional asset audit writes, and runtime database denial of audit-row mutation. These checks do not provide authentication or prove a real identity-provider claim mapping; Q-004 remains owner-pending. Review the verification record for test and CI results.
