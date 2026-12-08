@@ -95,7 +95,17 @@ class FoundationPostgresIntegrationTest {
 
     assertThat(first).isEqualTo(second);
     assertThat(first).isNotEqualTo(otherIssuer);
-    assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM sentinel.actors", Long.class))
+    assertThat(
+            jdbcTemplate.queryForObject(
+                """
+                SELECT count(*) FROM sentinel.actors
+                WHERE (issuer = ? AND subject = ?) OR (issuer = ? AND subject = ?)
+                """,
+                Long.class,
+                "https://identity.example.test",
+                "synthetic-subject-1",
+                "https://other.example.test",
+                "synthetic-subject-1"))
         .isEqualTo(2L);
   }
 
