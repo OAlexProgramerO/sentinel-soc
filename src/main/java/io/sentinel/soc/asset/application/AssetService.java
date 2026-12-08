@@ -1,0 +1,103 @@
+package io.sentinel.soc.asset.application;
+
+import io.sentinel.soc.asset.domain.Asset;
+import io.sentinel.soc.asset.domain.AssetAuditAction;
+import io.sentinel.soc.asset.domain.AssetNotFoundException;
+import io.sentinel.soc.asset.domain.AssetPageRequestException;
+import io.sentinel.soc.asset.domain.AssetStateConflictException;
+import io.sentinel.soc.asset.domain.AssetStatus;
+import io.sentinel.soc.asset.domain.AssetType;
+import io.sentinel.soc.asset.infrastructure.AssetRepository;
+import io.sentinel.soc.asset.infrastructure.AuditEntryRepository;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class AssetService {
+
+  private static final int MAX_PAGE_SIZE = 100;
+  private static final int MAX_PAGE_NUMBER = 1000;
+
+  private final AssetRepository assetRepository;
+  private final AuditEntryRepository auditEntryRepository;
+
+  public AssetService(AssetRepository assetRepository, AuditEntryRepository auditEntryRepository) {
+    this.assetRepository = assetRepository;
+    this.auditEntryRepository = auditEntryRepository;
+  }
+
+  @Transactional
+  public Asset register(String name, AssetType type, String description, UUID actorId) {
+    Instant now = Instant.now();
+    Asset asset =
+        new Asset(UUID.randomUUID(), name, type, description, AssetStatus.ACTIVE, now, now);
+    assetRepository.insert(asset);
+    auditEntryRepository.append(actorId, AssetAuditAction.ASSET_REGISTERED, asset.id(), now);
+    return asset;
+  }
+
+  @Transactional(readOnly = true)
+  public Asset get(UUID assetId) {
+    return assetRepository.findById(assetId).orElseThrow(() -> new AssetNotFoundException(assetId));
+  }
+
+  @Transactional(readOnly = true)
+  public AssetPage list(int page, int size) {
+    validatePage(page, size);
+    long offset = (long) page * size;
+    List<Asset> results = assetRepository.findPage(size + 1, offset);
+    boolean hasNext = results.size() > size;
+    List<Asset> items = hasNext ? results.subList(0, size) : results;
+    return new AssetPage(items, page, size, hasNext);
+  }
+
+  @Transactional
+  public Asset update(UUID assetId, String name, AssetType type, String description, UUID actorId) {
+    Asset current = get(assetId);
+    requireActive(current);
+    Instant now = Instant.now();
+    int updated = assetRepository.updateActive(assetId, name, type, description, now);
+    if (updated == 0) {
+      throw new AssetStateConflictException();
+    }
+    auditEntryRepository.append(actorId, AssetAuditAction.ASSET_UPDATED, assetId, now);
+    return assetRepository.findById(assetId).orElseThrow(() -> new AssetNotFoundException(assetId));
+  }
+
+  @Transactional
+  public Asset deactivate(UUID assetId, UUID actorId) {
+    Asset current = get(assetId);
+    requireActive(current);
+    Instant now = Instant.now();
+    int updated = assetRepository.deactivateActive(assetId, now);
+    if (updated == 0) {
+      throw new AssetStateConflictException();
+    }
+    auditEntryRepository.append(actorId, AssetAuditAction.ASSET_DEACTIVATED, assetId, now);
+    return assetRepository.findById(assetId).orElseThrow(() -> new AssetNotFoundException(assetId));
+  }
+
+  private static void validatePage(int page, int size) {
+    if (page < 0 || page > MAX_PAGE_NUMBER) {
+      throw new AssetPageRequestException();
+    }
+    if (size < 1 || size > MAX_PAGE_SIZE) {
+      throw new AssetPageRequestException();
+    }
+  }
+
+  private static void requireActive(Asset asset) {
+    if (asset.status() != AssetStatus.ACTIVE) {
+      throw new AssetStateConflictException();
+    }
+  }
+
+  public record AssetPage(List<Asset> items, int page, int size, boolean hasNext) {
+    public AssetPage {
+      items = List.copyOf(items);
+    }
+  }
+}

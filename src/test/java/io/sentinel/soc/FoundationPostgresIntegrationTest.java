@@ -6,6 +6,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import io.sentinel.soc.asset.application.AssetService;
+import io.sentinel.soc.asset.domain.Asset;
+import io.sentinel.soc.asset.domain.AssetStateConflictException;
+import io.sentinel.soc.asset.domain.AssetType;
 import io.sentinel.soc.identity.application.ActorIdentityService;
 import io.sentinel.soc.shared.security.ExternalSubject;
 import java.net.URI;
@@ -42,6 +46,8 @@ class FoundationPostgresIntegrationTest {
   @Autowired private MockMvc mockMvc;
 
   @Autowired private ActorIdentityService actorIdentityService;
+
+  @Autowired private AssetService assetService;
 
   @DynamicPropertySource
   static void configureDatabase(DynamicPropertyRegistry registry) {
@@ -99,6 +105,80 @@ class FoundationPostgresIntegrationTest {
             jdbcTemplate.update(
                 "UPDATE sentinel.audit_entries SET outcome = 'SUCCESS' WHERE false"))
         .isInstanceOf(DataAccessException.class);
+  }
+
+  @Test
+  void persistsAndAuditsTheCompleteAssetLifecycle() {
+    UUID actorId =
+        actorIdentityService.resolveActorId(
+            new ExternalSubject(URI.create("https://identity.example.test"), "asset-admin-1"));
+    Asset registered =
+        assetService.register("Synthetic workstation", AssetType.WORKSTATION, "Lab asset", actorId);
+
+    Asset updated =
+        assetService.update(
+            registered.id(), "Updated workstation", AssetType.SERVER, null, actorId);
+    Asset deactivated = assetService.deactivate(registered.id(), actorId);
+
+    assertThat(updated.name()).isEqualTo("Updated workstation");
+    assertThat(updated.type()).isEqualTo(AssetType.SERVER);
+    assertThat(updated.description()).isNull();
+    assertThat(deactivated.status().name()).isEqualTo("INACTIVE");
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM sentinel.audit_entries WHERE target_id = ? AND outcome = 'SUCCESS'",
+                Long.class,
+                registered.id()))
+        .isEqualTo(3L);
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM sentinel.audit_entries WHERE target_id = ? AND actor_id = ?",
+                Long.class,
+                registered.id(),
+                actorId))
+        .isEqualTo(3L);
+  }
+
+  @Test
+  void failedAuditAppendRollsBackTheAssetCreation() {
+    UUID missingActorId = UUID.randomUUID();
+    Long countBefore =
+        jdbcTemplate.queryForObject("SELECT count(*) FROM sentinel.assets", Long.class);
+
+    assertThatThrownBy(() ->
+            assetService.register(
+                "Rolled back workstation", AssetType.WORKSTATION, null, missingActorId))
+        .isInstanceOf(DataAccessException.class);
+
+    assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM sentinel.assets", Long.class))
+        .isEqualTo(countBefore);
+  }
+
+  @Test
+  void rejectsChangesAfterAnAssetIsDeactivatedWithoutAddingAuditRows() {
+    UUID actorId =
+        actorIdentityService.resolveActorId(
+            new ExternalSubject(URI.create("https://identity.example.test"), "asset-admin-2"));
+    Asset registered =
+        assetService.register("Inactive workstation", AssetType.WORKSTATION, null, actorId);
+    assetService.deactivate(registered.id(), actorId);
+    Long auditCount =
+        jdbcTemplate.queryForObject(
+            "SELECT count(*) FROM sentinel.audit_entries WHERE target_id = ?",
+            Long.class,
+            registered.id());
+
+    assertThatThrownBy(() ->
+            assetService.update(
+                registered.id(), "Not allowed", AssetType.WORKSTATION, null, actorId))
+        .isInstanceOf(AssetStateConflictException.class);
+
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM sentinel.audit_entries WHERE target_id = ?",
+                Long.class,
+                registered.id()))
+        .isEqualTo(auditCount);
   }
 
   @Test

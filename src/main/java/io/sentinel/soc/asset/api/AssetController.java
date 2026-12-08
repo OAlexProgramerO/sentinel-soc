@@ -1,0 +1,80 @@
+package io.sentinel.soc.asset.api;
+
+import io.sentinel.soc.asset.application.AssetService;
+import io.sentinel.soc.shared.security.AuthenticatedActorResolver;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import java.net.URI;
+import java.util.UUID;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@Validated
+@RestController
+@RequestMapping("/api/v1/assets")
+public class AssetController {
+
+  private final AssetService assetService;
+  private final AuthenticatedActorResolver actorResolver;
+
+  public AssetController(AssetService assetService, AuthenticatedActorResolver actorResolver) {
+    this.assetService = assetService;
+    this.actorResolver = actorResolver;
+  }
+
+  @GetMapping
+  public AssetResponses.AssetPageView list(
+      @RequestParam(defaultValue = "0") @Min(0) @Max(1000) int page,
+      @RequestParam(defaultValue = "25") @Min(1) @Max(100) int size) {
+    return AssetResponses.AssetPageView.from(assetService.list(page, size));
+  }
+
+  @GetMapping("/{assetId}")
+  public AssetResponses.AssetView get(@PathVariable UUID assetId) {
+    return AssetResponses.AssetView.from(assetService.get(assetId));
+  }
+
+  @PostMapping
+  public ResponseEntity<AssetResponses.AssetView> register(
+      @Valid @RequestBody AssetRequests.Register request, Authentication authentication) {
+    var asset =
+        assetService.register(
+            request.name(),
+            request.assetType(),
+            request.description(),
+            actorResolver.requireActorId(authentication));
+    return ResponseEntity.created(URI.create("/api/v1/assets/" + asset.id()))
+        .body(AssetResponses.AssetView.from(asset));
+  }
+
+  @PutMapping("/{assetId}")
+  public AssetResponses.AssetView update(
+      @PathVariable UUID assetId,
+      @Valid @RequestBody AssetRequests.Update request,
+      Authentication authentication) {
+    return AssetResponses.AssetView.from(
+        assetService.update(
+            assetId,
+            request.name(),
+            request.assetType(),
+            request.description(),
+            actorResolver.requireActorId(authentication)));
+  }
+
+  @PostMapping("/{assetId}/deactivate")
+  public AssetResponses.AssetView deactivate(
+      @PathVariable UUID assetId, Authentication authentication) {
+    return AssetResponses.AssetView.from(
+        assetService.deactivate(assetId, actorResolver.requireActorId(authentication)));
+  }
+}

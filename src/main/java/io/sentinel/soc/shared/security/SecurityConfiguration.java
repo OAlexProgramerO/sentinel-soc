@@ -70,7 +70,7 @@ public class SecurityConfiguration {
   CorsConfigurationSource corsConfigurationSource(SentinelProperties properties) {
     CorsConfiguration cors = new CorsConfiguration();
     cors.setAllowedOrigins(properties.getCors().getAllowedOrigins());
-    cors.setAllowedMethods(List.of("GET", "OPTIONS"));
+    cors.setAllowedMethods(List.of("GET", "POST", "PUT", "OPTIONS"));
     cors.setAllowedHeaders(List.of("Accept", "Content-Type", "X-Request-Id"));
     cors.setExposedHeaders(List.of("X-Request-Id"));
     cors.setAllowCredentials(false);

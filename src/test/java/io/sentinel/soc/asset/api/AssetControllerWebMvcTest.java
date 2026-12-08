@@ -1,0 +1,143 @@
+package io.sentinel.soc.asset.api;
+
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import io.sentinel.soc.asset.application.AssetService;
+import io.sentinel.soc.asset.domain.Asset;
+import io.sentinel.soc.asset.domain.AssetStatus;
+import io.sentinel.soc.asset.domain.AssetType;
+import io.sentinel.soc.shared.configuration.SentinelProperties;
+import io.sentinel.soc.shared.security.AuthenticatedActorResolver;
+import io.sentinel.soc.shared.security.ExternalSubject;
+import io.sentinel.soc.shared.security.ProblemAccessDeniedHandler;
+import io.sentinel.soc.shared.security.ProblemAuthenticationEntryPoint;
+import io.sentinel.soc.shared.security.SecurityConfiguration;
+import io.sentinel.soc.shared.security.SentinelPrincipal;
+import io.sentinel.soc.shared.security.SentinelRole;
+import io.sentinel.soc.shared.web.GlobalExceptionHandler;
+import io.sentinel.soc.shared.web.RequestIdFilter;
+import java.net.URI;
+import java.time.Instant;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+@WebMvcTest(AssetController.class)
+@Import({
+  AssetController.class,
+  AuthenticatedActorResolver.class,
+  SecurityConfiguration.class,
+  ProblemAuthenticationEntryPoint.class,
+  ProblemAccessDeniedHandler.class,
+  GlobalExceptionHandler.class,
+  RequestIdFilter.class,
+  AssetControllerWebMvcTest.PropertiesConfiguration.class
+})
+class AssetControllerWebMvcTest {
+
+  @Autowired private MockMvc mockMvc;
+
+  @MockitoBean private AssetService assetService;
+
+  private final UUID actorId = UUID.randomUUID();
+
+  @Test
+  void rejectsAnonymousAssetRead() throws Exception {
+    mockMvc.perform(get("/api/v1/assets")).andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  void analystCanReadPage() throws Exception {
+    given(assetService.list(0, 25)).willReturn(new AssetService.AssetPage(List.of(), 0, 25, false));
+
+    mockMvc
+        .perform(get("/api/v1/assets").with(authentication(SentinelRole.ASSET_READ)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.items").isArray())
+        .andExpect(jsonPath("$.hasNext").value(false));
+  }
+
+  @Test
+  void administratorCanRegisterAssetWithResolvedActor() throws Exception {
+    Instant now = Instant.parse("2026-12-08T17:00:00Z");
+    Asset asset =
+        new Asset(
+            UUID.randomUUID(), "Test server", AssetType.SERVER, null, AssetStatus.ACTIVE, now, now);
+    given(assetService.register("Test server", AssetType.SERVER, null, actorId)).willReturn(asset);
+
+    mockMvc
+        .perform(
+            post("/api/v1/assets")
+                .with(authentication(SentinelRole.ASSET_MANAGE))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Test server\",\"assetType\":\"SERVER\"}"))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.id").value(asset.id().toString()))
+        .andExpect(jsonPath("$.status").value("ACTIVE"));
+
+    verify(assetService).register("Test server", AssetType.SERVER, null, actorId);
+  }
+
+  @Test
+  void rejectsInvalidAssetInputBeforeServiceCall() throws Exception {
+    mockMvc
+        .perform(
+            post("/api/v1/assets")
+                .with(authentication(SentinelRole.ASSET_MANAGE))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\" \"}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(status().isBadRequest());
+  }
+
+  @Test
+  void rejectsControlCharactersInAssetNameAtTheBoundary() throws Exception {
+    mockMvc
+        .perform(
+            post("/api/v1/assets")
+                .with(authentication(SentinelRole.ASSET_MANAGE))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"bad\\nname\",\"assetType\":\"SERVER\"}"))
+        .andExpect(status().isBadRequest());
+  }
+
+  @Test
+  void rejectsUnknownRoleBeforeAssetRead() throws Exception {
+    mockMvc
+        .perform(get("/api/v1/assets").with(authentication("ROLE_UNKNOWN")))
+        .andExpect(status().isForbidden());
+  }
+
+  private RequestPostProcessor authentication(String authority) {
+    var auth =
+        UsernamePasswordAuthenticationToken.authenticated(
+            new SentinelPrincipal(
+                actorId,
+                new ExternalSubject(URI.create("https://identity.example.test"), "test-subject")),
+            null,
+            Set.of(new SimpleGrantedAuthority(authority)));
+    return SecurityMockMvcRequestPostProcessors.authentication(auth);
+  }
+
+  @Configuration(proxyBeanMethods = false)
+  @EnableConfigurationProperties(SentinelProperties.class)
+  static class PropertiesConfiguration {}
+}

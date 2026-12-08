@@ -1,5 +1,8 @@
 package io.sentinel.soc.shared.web;
 
+import io.sentinel.soc.asset.domain.AssetNotFoundException;
+import io.sentinel.soc.asset.domain.AssetPageRequestException;
+import io.sentinel.soc.asset.domain.AssetStateConflictException;
 import io.sentinel.soc.shared.security.IdentityMappingException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
@@ -98,6 +101,42 @@ public class GlobalExceptionHandler {
         "Access denied",
         "The authenticated identity is not mapped to an application actor.",
         "IDENTITY_NOT_MAPPED",
+        request,
+        List.of());
+  }
+
+  @ExceptionHandler(AssetNotFoundException.class)
+  public ResponseEntity<ProblemDetail> handleAssetNotFound(
+      AssetNotFoundException exception, HttpServletRequest request) {
+    return response(
+        HttpStatus.NOT_FOUND,
+        "Asset not found",
+        "The requested asset does not exist.",
+        "ASSET_NOT_FOUND",
+        request,
+        List.of());
+  }
+
+  @ExceptionHandler(AssetStateConflictException.class)
+  public ResponseEntity<ProblemDetail> handleAssetStateConflict(
+      AssetStateConflictException exception, HttpServletRequest request) {
+    return response(
+        HttpStatus.CONFLICT,
+        "Asset state conflict",
+        "The requested operation is not valid for the asset's current state.",
+        "ASSET_STATE_CONFLICT",
+        request,
+        List.of());
+  }
+
+  @ExceptionHandler(AssetPageRequestException.class)
+  public ResponseEntity<ProblemDetail> handleInvalidAssetPage(
+      AssetPageRequestException exception, HttpServletRequest request) {
+    return response(
+        HttpStatus.BAD_REQUEST,
+        "Invalid page request",
+        "Page must be from 0 through 1000 and size must be from 1 through 100.",
+        "INVALID_PAGE_REQUEST",
         request,
         List.of());
   }

@@ -1,0 +1,96 @@
+package io.sentinel.soc.asset.application;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
+
+import io.sentinel.soc.asset.domain.Asset;
+import io.sentinel.soc.asset.domain.AssetAuditAction;
+import io.sentinel.soc.asset.domain.AssetNotFoundException;
+import io.sentinel.soc.asset.domain.AssetPageRequestException;
+import io.sentinel.soc.asset.domain.AssetStateConflictException;
+import io.sentinel.soc.asset.domain.AssetStatus;
+import io.sentinel.soc.asset.domain.AssetType;
+import io.sentinel.soc.asset.infrastructure.AssetRepository;
+import io.sentinel.soc.asset.infrastructure.AuditEntryRepository;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+@ExtendWith(MockitoExtension.class)
+class AssetServiceTest {
+
+  @Mock private AssetRepository assetRepository;
+
+  @Mock private AuditEntryRepository auditEntryRepository;
+
+  @InjectMocks private AssetService assetService;
+
+  @Test
+  void registersAnActiveAssetAndWritesAnAuditAction() {
+    UUID actorId = UUID.randomUUID();
+
+    Asset asset = assetService.register("Synthetic server", AssetType.SERVER, null, actorId);
+
+    assertThat(asset.status()).isEqualTo(AssetStatus.ACTIVE);
+    verify(assetRepository).insert(asset);
+    verify(auditEntryRepository)
+        .append(
+            eq(actorId), eq(AssetAuditAction.ASSET_REGISTERED), eq(asset.id()), any(Instant.class));
+  }
+
+  @Test
+  void returnsBoundedPageAndIndicatesMoreResults() {
+    List<Asset> results =
+        List.of(asset(AssetStatus.ACTIVE), asset(AssetStatus.ACTIVE), asset(AssetStatus.ACTIVE));
+    given(assetRepository.findPage(3, 4)).willReturn(results);
+
+    AssetService.AssetPage page = assetService.list(2, 2);
+
+    assertThat(page.items()).hasSize(2);
+    assertThat(page.hasNext()).isTrue();
+    assertThat(page.page()).isEqualTo(2);
+    assertThat(page.size()).isEqualTo(2);
+  }
+
+  @Test
+  void rejectsOutOfRangePagination() {
+    assertThatThrownBy(() -> assetService.list(1001, 10))
+        .isInstanceOf(AssetPageRequestException.class);
+    assertThatThrownBy(() -> assetService.list(0, 101))
+        .isInstanceOf(AssetPageRequestException.class);
+  }
+
+  @Test
+  void doesNotWriteAuditForAnInactiveAssetUpdate() {
+    UUID assetId = UUID.randomUUID();
+    given(assetRepository.findById(assetId)).willReturn(Optional.of(asset(AssetStatus.INACTIVE)));
+
+    assertThatThrownBy(() ->
+            assetService.update(assetId, "Updated", AssetType.SERVER, null, UUID.randomUUID()))
+        .isInstanceOf(AssetStateConflictException.class);
+  }
+
+  @Test
+  void returnsNotFoundForMissingAsset() {
+    UUID assetId = UUID.randomUUID();
+    given(assetRepository.findById(assetId)).willReturn(Optional.empty());
+
+    assertThatThrownBy(() -> assetService.get(assetId)).isInstanceOf(AssetNotFoundException.class);
+  }
+
+  private static Asset asset(AssetStatus status) {
+    Instant now = Instant.parse("2026-12-08T17:00:00Z");
+    return new Asset(
+        UUID.randomUUID(), "Synthetic server", AssetType.SERVER, null, status, now, now);
+  }
+}
