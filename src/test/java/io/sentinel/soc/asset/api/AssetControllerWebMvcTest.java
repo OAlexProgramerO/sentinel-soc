@@ -29,6 +29,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -132,6 +134,22 @@ class AssetControllerWebMvcTest {
                 .with(authentication(SentinelRole.ASSET_READ)))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("INVALID_PARAMETER"))
+        .andExpect(jsonPath("$.requestId").exists());
+
+    verifyNoInteractions(assetService);
+  }
+
+  @ParameterizedTest
+  @CsvSource({"-1, 10", "1001, 10", "0, 0", "0, 101"})
+  void rejectsPaginationOutsideDocumentedBounds(int page, int size) throws Exception {
+    mockMvc
+        .perform(
+            get("/api/v1/assets")
+                .queryParam("page", Integer.toString(page))
+                .queryParam("size", Integer.toString(size))
+                .with(authentication(SentinelRole.ASSET_READ)))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
         .andExpect(jsonPath("$.requestId").exists());
 
     verifyNoInteractions(assetService);

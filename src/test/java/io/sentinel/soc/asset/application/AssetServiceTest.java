@@ -66,6 +66,9 @@ class AssetServiceTest {
   void rejectsOutOfRangePagination() {
     assertThatThrownBy(() -> assetService.list(1001, 10))
         .isInstanceOf(AssetPageRequestException.class);
+    assertThatThrownBy(() -> assetService.list(-1, 10))
+        .isInstanceOf(AssetPageRequestException.class);
+    assertThatThrownBy(() -> assetService.list(0, 0)).isInstanceOf(AssetPageRequestException.class);
     assertThatThrownBy(() -> assetService.list(0, 101))
         .isInstanceOf(AssetPageRequestException.class);
   }
