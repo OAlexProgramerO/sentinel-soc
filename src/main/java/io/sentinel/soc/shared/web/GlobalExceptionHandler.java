@@ -22,6 +22,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -68,6 +69,18 @@ public class GlobalExceptionHandler {
         "Malformed request",
         "The request body is missing or could not be read.",
         "MALFORMED_REQUEST",
+        request,
+        List.of());
+  }
+
+  @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+  public ResponseEntity<ProblemDetail> handleInvalidParameter(
+      MethodArgumentTypeMismatchException exception, HttpServletRequest request) {
+    return response(
+        HttpStatus.BAD_REQUEST,
+        "Invalid request parameter",
+        "One or more request parameters are invalid.",
+        "INVALID_PARAMETER",
         request,
         List.of());
   }

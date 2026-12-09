@@ -124,6 +124,31 @@ class AssetControllerWebMvcTest {
   }
 
   @Test
+  void rejectsNonNumericPageWithTheStableParameterError() throws Exception {
+    mockMvc
+        .perform(
+            get("/api/v1/assets")
+                .queryParam("page", "first")
+                .with(authentication(SentinelRole.ASSET_READ)))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("INVALID_PARAMETER"))
+        .andExpect(jsonPath("$.requestId").exists());
+
+    verifyNoInteractions(assetService);
+  }
+
+  @Test
+  void rejectsMalformedAssetUuidWithTheStableParameterError() throws Exception {
+    mockMvc
+        .perform(get("/api/v1/assets/not-a-uuid").with(authentication(SentinelRole.ASSET_READ)))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("INVALID_PARAMETER"))
+        .andExpect(jsonPath("$.requestId").exists());
+
+    verifyNoInteractions(assetService);
+  }
+
+  @Test
   void administratorCanRegisterAssetWithResolvedActor() throws Exception {
     Instant now = Instant.parse("2026-12-08T17:00:00Z");
     Asset asset =
