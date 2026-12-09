@@ -364,6 +364,26 @@ class AssetControllerWebMvcTest {
         .andExpect(status().isForbidden());
   }
 
+  @Test
+  void rejectsManagementAuthorityWithoutAnApplicationActor() throws Exception {
+    var authentication =
+        UsernamePasswordAuthenticationToken.authenticated(
+            "unmapped-test-principal",
+            null,
+            Set.of(new SimpleGrantedAuthority(SentinelRole.ASSET_MANAGE)));
+
+    mockMvc
+        .perform(
+            post("/api/v1/assets")
+                .with(SecurityMockMvcRequestPostProcessors.authentication(authentication))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Test server\",\"assetType\":\"SERVER\"}"))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.code").value("IDENTITY_NOT_MAPPED"));
+
+    verifyNoInteractions(assetService);
+  }
+
   private RequestPostProcessor authentication(String authority) {
     var auth =
         UsernamePasswordAuthenticationToken.authenticated(
