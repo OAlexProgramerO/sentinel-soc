@@ -76,6 +76,52 @@ class AssetControllerWebMvcTest {
   }
 
   @Test
+  void returnsAssetFieldsForAnAuthorizedRead() throws Exception {
+    UUID assetId = UUID.randomUUID();
+    given(assetService.get(assetId)).willReturn(asset(assetId));
+
+    mockMvc
+        .perform(
+            get("/api/v1/assets/{assetId}", assetId).with(authentication(SentinelRole.ASSET_READ)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").value(assetId.toString()))
+        .andExpect(jsonPath("$.name").value("Test server"))
+        .andExpect(jsonPath("$.assetType").value("SERVER"))
+        .andExpect(jsonPath("$.status").value("ACTIVE"));
+  }
+
+  @Test
+  void returnsAnEmptyPageWithoutInventingResults() throws Exception {
+    given(assetService.list(0, 25)).willReturn(new AssetService.AssetPage(List.of(), 0, 25, false));
+
+    mockMvc
+        .perform(get("/api/v1/assets").with(authentication(SentinelRole.ASSET_READ)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.items").isEmpty())
+        .andExpect(jsonPath("$.page").value(0))
+        .andExpect(jsonPath("$.size").value(25))
+        .andExpect(jsonPath("$.hasNext").value(false));
+  }
+
+  @Test
+  void acceptsDocumentedMaximumPageAndSize() throws Exception {
+    UUID assetId = UUID.randomUUID();
+    given(assetService.list(1000, 100))
+        .willReturn(new AssetService.AssetPage(List.of(asset(assetId)), 1000, 100, false));
+
+    mockMvc
+        .perform(
+            get("/api/v1/assets")
+                .queryParam("page", "1000")
+                .queryParam("size", "100")
+                .with(authentication(SentinelRole.ASSET_READ)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.page").value(1000))
+        .andExpect(jsonPath("$.size").value(100))
+        .andExpect(jsonPath("$.items.length()").value(1));
+  }
+
+  @Test
   void administratorCanRegisterAssetWithResolvedActor() throws Exception {
     Instant now = Instant.parse("2026-12-08T17:00:00Z");
     Asset asset =
@@ -135,6 +181,11 @@ class AssetControllerWebMvcTest {
             null,
             Set.of(new SimpleGrantedAuthority(authority)));
     return SecurityMockMvcRequestPostProcessors.authentication(auth);
+  }
+
+  private static Asset asset(UUID assetId) {
+    Instant now = Instant.parse("2026-12-08T17:00:00Z");
+    return new Asset(assetId, "Test server", AssetType.SERVER, null, AssetStatus.ACTIVE, now, now);
   }
 
   @Configuration(proxyBeanMethods = false)
