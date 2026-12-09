@@ -162,6 +162,22 @@ class FoundationPostgresIntegrationTest {
   }
 
   @Test
+  void grantsTheRuntimeRoleReadAndAppendOnlyAuditAccess() {
+    assertThat(hasAuditPrivilege("SELECT")).isTrue();
+    assertThat(hasAuditPrivilege("INSERT")).isTrue();
+    assertThat(hasAuditPrivilege("UPDATE")).isFalse();
+    assertThat(hasAuditPrivilege("DELETE")).isFalse();
+    assertThat(hasAuditPrivilege("TRUNCATE")).isFalse();
+  }
+
+  private boolean hasAuditPrivilege(String privilege) {
+    return jdbcTemplate.queryForObject(
+        "SELECT has_table_privilege(current_user, 'sentinel.audit_entries', ?)",
+        Boolean.class,
+        privilege);
+  }
+
+  @Test
   void runtimeRoleCannotMutateAuditHistory() {
     assertThatThrownBy(
             () -> jdbcTemplate.update("UPDATE sentinel.audit_entries SET outcome = 'SUCCESS'"))
