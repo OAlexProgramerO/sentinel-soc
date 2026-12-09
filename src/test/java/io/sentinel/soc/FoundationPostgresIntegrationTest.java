@@ -9,10 +9,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import io.sentinel.soc.asset.application.AssetService;
 import io.sentinel.soc.asset.domain.Asset;
 import io.sentinel.soc.asset.domain.AssetStateConflictException;
+import io.sentinel.soc.asset.domain.AssetStatus;
 import io.sentinel.soc.asset.domain.AssetType;
+import io.sentinel.soc.asset.infrastructure.AssetRepository;
 import io.sentinel.soc.identity.application.ActorIdentityService;
 import io.sentinel.soc.shared.security.ExternalSubject;
 import java.net.URI;
+import java.time.Instant;
 import java.util.UUID;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
@@ -49,6 +52,8 @@ class FoundationPostgresIntegrationTest {
 
   @Autowired private AssetService assetService;
 
+  @Autowired private AssetRepository assetRepository;
+
   @DynamicPropertySource
   static void configureDatabase(DynamicPropertyRegistry registry) {
     registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
@@ -66,7 +71,7 @@ class FoundationPostgresIntegrationTest {
             "SELECT EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'sentinel')", Boolean.class);
 
     assertThat(schemaExists).isTrue();
-    assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("2");
+    assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("3");
     assertThat(
             jdbcTemplate.queryForObject(
                 "SELECT to_regclass('sentinel.assets') IS NOT NULL", Boolean.class))
@@ -75,6 +80,42 @@ class FoundationPostgresIntegrationTest {
             jdbcTemplate.queryForObject(
                 "SELECT to_regclass('sentinel.audit_entries') IS NOT NULL", Boolean.class))
         .isTrue();
+  }
+
+  @Test
+  void indexesTheAssetPageSortAndReturnsStableIdTieOrdering() {
+    String indexDefinition =
+        jdbcTemplate.queryForObject(
+            "SELECT indexdef FROM pg_indexes WHERE schemaname = 'sentinel' AND indexname = ?",
+            String.class,
+            "idx_assets_created_id_page");
+    assertThat(indexDefinition).contains("(created_at DESC, id)");
+
+    Instant sameFutureTimestamp = Instant.now().plusSeconds(3600);
+    UUID largerId = UUID.fromString("ffffffff-ffff-ffff-ffff-ffffffffffff");
+    UUID smallerId = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    assetRepository.insert(
+        new Asset(
+            largerId,
+            "Sort test large ID",
+            AssetType.SERVER,
+            null,
+            AssetStatus.ACTIVE,
+            sameFutureTimestamp,
+            sameFutureTimestamp));
+    assetRepository.insert(
+        new Asset(
+            smallerId,
+            "Sort test small ID",
+            AssetType.SERVER,
+            null,
+            AssetStatus.ACTIVE,
+            sameFutureTimestamp,
+            sameFutureTimestamp));
+
+    assertThat(assetRepository.findPage(2, 0))
+        .extracting(Asset::id)
+        .containsExactly(smallerId, largerId);
   }
 
   @Test
