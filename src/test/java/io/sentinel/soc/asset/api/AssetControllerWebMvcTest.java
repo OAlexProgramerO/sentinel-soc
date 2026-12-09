@@ -4,6 +4,7 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -143,6 +144,49 @@ class AssetControllerWebMvcTest {
   }
 
   @Test
+  void administratorCanReplaceEditableFieldsOfAnActiveAsset() throws Exception {
+    UUID assetId = UUID.randomUUID();
+    given(
+            assetService.update(
+                assetId, "Updated server", AssetType.APPLICATION, "Test app", actorId))
+        .willReturn(
+            asset(
+                assetId, "Updated server", AssetType.APPLICATION, "Test app", AssetStatus.ACTIVE));
+
+    mockMvc
+        .perform(
+            put("/api/v1/assets/{assetId}", assetId)
+                .with(authentication(SentinelRole.ASSET_MANAGE))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"name\":\"Updated server\",\"assetType\":\"APPLICATION\",\"description\":\"Test app\"}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.name").value("Updated server"))
+        .andExpect(jsonPath("$.assetType").value("APPLICATION"))
+        .andExpect(jsonPath("$.description").value("Test app"));
+
+    verify(assetService)
+        .update(assetId, "Updated server", AssetType.APPLICATION, "Test app", actorId);
+  }
+
+  @Test
+  void administratorCanDeactivateAssetWithResolvedActor() throws Exception {
+    UUID assetId = UUID.randomUUID();
+    given(assetService.deactivate(assetId, actorId))
+        .willReturn(asset(assetId, "Test server", AssetType.SERVER, null, AssetStatus.INACTIVE));
+
+    mockMvc
+        .perform(
+            post("/api/v1/assets/{assetId}/deactivate", assetId)
+                .with(authentication(SentinelRole.ASSET_MANAGE)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").value(assetId.toString()))
+        .andExpect(jsonPath("$.status").value("INACTIVE"));
+
+    verify(assetService).deactivate(assetId, actorId);
+  }
+
+  @Test
   void rejectsInvalidAssetInputBeforeServiceCall() throws Exception {
     mockMvc
         .perform(
@@ -184,8 +228,13 @@ class AssetControllerWebMvcTest {
   }
 
   private static Asset asset(UUID assetId) {
+    return asset(assetId, "Test server", AssetType.SERVER, null, AssetStatus.ACTIVE);
+  }
+
+  private static Asset asset(
+      UUID assetId, String name, AssetType type, String description, AssetStatus status) {
     Instant now = Instant.parse("2026-12-08T17:00:00Z");
-    return new Asset(assetId, "Test server", AssetType.SERVER, null, AssetStatus.ACTIVE, now, now);
+    return new Asset(assetId, name, type, description, status, now, now);
   }
 
   @Configuration(proxyBeanMethods = false)
