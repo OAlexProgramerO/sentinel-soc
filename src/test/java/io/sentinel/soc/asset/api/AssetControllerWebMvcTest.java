@@ -11,6 +11,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import io.sentinel.soc.asset.application.AssetService;
 import io.sentinel.soc.asset.domain.Asset;
+import io.sentinel.soc.asset.domain.AssetNotFoundException;
+import io.sentinel.soc.asset.domain.AssetStateConflictException;
 import io.sentinel.soc.asset.domain.AssetStatus;
 import io.sentinel.soc.asset.domain.AssetType;
 import io.sentinel.soc.shared.configuration.SentinelProperties;
@@ -228,6 +230,31 @@ class AssetControllerWebMvcTest {
         .andExpect(jsonPath("$.status").value("INACTIVE"));
 
     verify(assetService).deactivate(assetId, actorId);
+  }
+
+  @Test
+  void returnsNotFoundForAnUnknownAsset() throws Exception {
+    UUID assetId = UUID.randomUUID();
+    given(assetService.get(assetId)).willThrow(new AssetNotFoundException(assetId));
+
+    mockMvc
+        .perform(
+            get("/api/v1/assets/{assetId}", assetId).with(authentication(SentinelRole.ASSET_READ)))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.code").value("ASSET_NOT_FOUND"));
+  }
+
+  @Test
+  void returnsConflictForRepeatedDeactivation() throws Exception {
+    UUID assetId = UUID.randomUUID();
+    given(assetService.deactivate(assetId, actorId)).willThrow(new AssetStateConflictException());
+
+    mockMvc
+        .perform(
+            post("/api/v1/assets/{assetId}/deactivate", assetId)
+                .with(authentication(SentinelRole.ASSET_MANAGE)))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.code").value("ASSET_STATE_CONFLICT"));
   }
 
   @Test

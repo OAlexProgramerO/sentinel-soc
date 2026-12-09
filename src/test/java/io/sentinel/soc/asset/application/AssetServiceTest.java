@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import io.sentinel.soc.asset.domain.Asset;
 import io.sentinel.soc.asset.domain.AssetAuditAction;
@@ -81,6 +82,18 @@ class AssetServiceTest {
     assertThatThrownBy(() ->
             assetService.update(assetId, "Updated", AssetType.SERVER, null, UUID.randomUUID()))
         .isInstanceOf(AssetStateConflictException.class);
+  }
+
+  @Test
+  void doesNotWriteAuditForRepeatedDeactivation() {
+    UUID assetId = UUID.randomUUID();
+    UUID actorId = UUID.randomUUID();
+    given(assetRepository.findById(assetId)).willReturn(Optional.of(asset(AssetStatus.INACTIVE)));
+
+    assertThatThrownBy(() -> assetService.deactivate(assetId, actorId))
+        .isInstanceOf(AssetStateConflictException.class);
+
+    verifyNoInteractions(auditEntryRepository);
   }
 
   @Test
