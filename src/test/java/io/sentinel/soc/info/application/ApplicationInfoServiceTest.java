@@ -12,13 +12,12 @@ class ApplicationInfoServiceTest {
   void returnsBuildMetadataAndVersionedApiPath() {
     Properties properties = new Properties();
     properties.setProperty("name", "Sentinel SOC");
-    properties.setProperty("version", "0.2.1-SNAPSHOT");
+    properties.setProperty("version", "0.2.1");
 
     ApplicationInfoService service = new ApplicationInfoService(new BuildProperties(properties));
 
     assertThat(service.getInformation())
         .isEqualTo(
-            new ApplicationInfoService.ApplicationInfoResponse(
-                "Sentinel SOC", "0.2.1-SNAPSHOT", "/api/v1"));
+            new ApplicationInfoService.ApplicationInfoResponse("Sentinel SOC", "0.2.1", "/api/v1"));
   }
 }

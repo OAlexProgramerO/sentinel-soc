@@ -2,7 +2,7 @@
 
 **Defensive Security Operations Center backend · Java 21 · Spring Boot**
 
-> **Project status:** `V0.2.1-SNAPSHOT` Asset Registry Hardening is in final validation. The Java 21 / Spring Boot backend includes health and information endpoints, PostgreSQL/Flyway wiring, provider-independent actor and proposed-role primitives, and a bounded synthetic asset registry with validated inputs, deterministic pagination, audited lifecycle changes, and fail-closed authorization. No identity provider or sign-in flow is configured; Q-004 remains owner-pending. Event ingestion, detection, alerts, and incidents are not implemented.
+> **Project status:** `V0.2.1` Asset Registry Hardening is released. The Java 21 / Spring Boot backend includes health and information endpoints, PostgreSQL/Flyway wiring, provider-independent actor and proposed-role primitives, and a bounded synthetic asset registry with validated inputs, deterministic pagination, audited lifecycle changes, and fail-closed authorization. No identity provider or sign-in flow is configured; Q-004 remains owner-pending. Event ingestion, detection, alerts, and incidents are not implemented.
 
 Sentinel SOC is a proposed defensive backend/API for authorized event ingestion and normalization, explainable rule-based detection, alert triage, incident investigation, and auditability. It is a portfolio project; it is not an enterprise SIEM, EDR, XDR, or production-certified SOC platform.
 
@@ -75,7 +75,7 @@ Use Java 21 and the Maven Wrapper. Run `./mvnw clean verify` (Windows: `mvnw.cmd
 
 **Backend defensivo de Centro de Operaciones de Seguridad · Java 21 · Spring Boot**
 
-> **Estado del proyecto:** `V0.2.1-SNAPSHOT` Endurecimiento del Registro de Activos está en validación final. El backend Java 21 / Spring Boot incluye endpoints de información y estado, conexión PostgreSQL/Flyway, primitivas independientes del proveedor para actores y roles propuestos, y un registro acotado de activos sintéticos con entradas validadas, paginación determinista, cambios de ciclo de vida auditados y autorización de rechazo predeterminado. No hay proveedor de identidad ni flujo de inicio de sesión configurado; Q-004 sigue pendiente del propietario. Aún no están implementadas la ingesta de eventos, detección, alertas ni incidentes.
+> **Estado del proyecto:** `V0.2.1` Endurecimiento del Registro de Activos está publicado. El backend Java 21 / Spring Boot incluye endpoints de información y estado, conexión PostgreSQL/Flyway, primitivas independientes del proveedor para actores y roles propuestos, y un registro acotado de activos sintéticos con entradas validadas, paginación determinista, cambios de ciclo de vida auditados y autorización de rechazo predeterminado. No hay proveedor de identidad ni flujo de inicio de sesión configurado; Q-004 sigue pendiente del propietario. Aún no están implementadas la ingesta de eventos, detección, alertas ni incidentes.
 
 Sentinel SOC es un backend/API defensivo propuesto para recibir y normalizar eventos autorizados, aplicar detecciones explicables basadas en reglas, clasificar alertas, investigar incidentes y mantener auditoría. Es un proyecto de portafolio; no es una plataforma SIEM, EDR, XDR empresarial ni un SOC certificado para producción.
 

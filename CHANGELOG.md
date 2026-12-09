@@ -2,7 +2,7 @@
 
 All notable changes are documented here. The project follows Semantic Versioning principles; milestones before 1.0.0 are not stable production releases.
 
-## [0.2.1] - Unreleased
+## [0.2.1] - 2026-12-09
 
 Asset Registry hardening release. The changes verify and document the existing synthetic asset registry; they do not add event ingestion, detection, alerting, incident management, or an identity provider.
 
