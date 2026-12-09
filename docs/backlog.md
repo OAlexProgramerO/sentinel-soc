@@ -14,6 +14,7 @@ Priorities reflect a coherent single-developer demonstration. All acceptance cri
 - **ST-010 [Must]:** As an analyst/admin, I authenticate using the approved maintained identity provider. **Accept:** invalid/expired identity denied; no custom password/token protocol exists.
 - **ST-011 [Must]:** As an administrator, I grant role permissions. **Accept:** all protected operations deny by default and role tests cover allowed and denied cases.
 - **ST-012 [Should]:** As an operator, I register/deactivate synthetic monitored assets and scoped sources. **Accept:** identifiers/status are validated, secrets are never returned, and changes are audited.
+- **ST-013 [Must for V0.2.1]:** As an asset API maintainer, I can rely on the existing synthetic registry's bounded contract and auditable lifecycle. **Accept:** API authorization and error behavior, request and pagination boundaries, lifecycle conflicts, PostgreSQL constraints/indexes, and transactional actor-attributed audit entries have positive and negative verification; provider and source integration remain out of scope. See `docs/asset-registry-hardening.md`.
 
 ## EPIC E3 — Event intake and normalization
 
