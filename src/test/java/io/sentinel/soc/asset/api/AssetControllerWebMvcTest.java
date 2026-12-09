@@ -2,6 +2,7 @@ package io.sentinel.soc.asset.api;
 
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -195,7 +196,84 @@ class AssetControllerWebMvcTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\" \"}"))
         .andExpect(status().isBadRequest())
-        .andExpect(status().isBadRequest());
+        .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+  }
+
+  @Test
+  void acceptsNameAndDescriptionAtDocumentedMaximumLengths() throws Exception {
+    String name = "n".repeat(128);
+    String description = "d".repeat(1000);
+    Instant now = Instant.parse("2026-12-08T17:00:00Z");
+    Asset asset =
+        new Asset(
+            UUID.randomUUID(), name, AssetType.SERVER, description, AssetStatus.ACTIVE, now, now);
+    given(assetService.register(name, AssetType.SERVER, description, actorId)).willReturn(asset);
+
+    mockMvc
+        .perform(
+            post("/api/v1/assets")
+                .with(authentication(SentinelRole.ASSET_MANAGE))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"name\":\""
+                        + name
+                        + "\",\"assetType\":\"SERVER\",\"description\":\""
+                        + description
+                        + "\"}"))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.name").value(name))
+        .andExpect(jsonPath("$.description").value(description));
+  }
+
+  @Test
+  void rejectsAssetFieldsAboveTheirDocumentedMaximumLengths() throws Exception {
+    String name = "n".repeat(129);
+    String description = "d".repeat(1001);
+
+    mockMvc
+        .perform(
+            post("/api/v1/assets")
+                .with(authentication(SentinelRole.ASSET_MANAGE))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"name\":\""
+                        + name
+                        + "\",\"assetType\":\"SERVER\",\"description\":\""
+                        + description
+                        + "\"}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+
+    verifyNoInteractions(assetService);
+  }
+
+  @Test
+  void rejectsAnUnknownAssetTypeAsMalformedInput() throws Exception {
+    mockMvc
+        .perform(
+            post("/api/v1/assets")
+                .with(authentication(SentinelRole.ASSET_MANAGE))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Test server\",\"assetType\":\"UNKNOWN\"}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("MALFORMED_REQUEST"));
+
+    verifyNoInteractions(assetService);
+  }
+
+  @Test
+  void rejectsInvalidReplacementFieldsBeforeUpdating() throws Exception {
+    UUID assetId = UUID.randomUUID();
+    mockMvc
+        .perform(
+            put("/api/v1/assets/{assetId}", assetId)
+                .with(authentication(SentinelRole.ASSET_MANAGE))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\" \",\"assetType\":\"SERVER\"}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+
+    verifyNoInteractions(assetService);
   }
 
   @Test
