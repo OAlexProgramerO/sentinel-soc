@@ -50,14 +50,14 @@ class SecurityWebMvcTest {
     given(applicationInfoService.getInformation())
         .willReturn(
             new ApplicationInfoService.ApplicationInfoResponse(
-                "Sentinel SOC", "0.2.0-SNAPSHOT", "/api/v1"));
+                "Sentinel SOC", "0.2.1-SNAPSHOT", "/api/v1"));
 
     mockMvc
         .perform(get("/api/v1/info"))
         .andExpect(status().isOk())
         .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
         .andExpect(jsonPath("$.name").value("Sentinel SOC"))
-        .andExpect(jsonPath("$.version").value("0.2.0-SNAPSHOT"))
+        .andExpect(jsonPath("$.version").value("0.2.1-SNAPSHOT"))
         .andExpect(jsonPath("$.apiBasePath").value("/api/v1"))
         .andExpect(header().exists(RequestIdFilter.HEADER_NAME));
   }

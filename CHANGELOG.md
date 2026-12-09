@@ -2,7 +2,27 @@
 
 All notable changes are documented here. The project follows Semantic Versioning principles; milestones before 1.0.0 are not stable production releases.
 
-## [0.2.0] - Unreleased
+## [0.2.1] - Unreleased
+
+Asset Registry hardening release. The changes verify and document the existing synthetic asset registry; they do not add event ingestion, detection, alerting, incident management, or an identity provider.
+
+### Changed
+
+- Standardized asset validation and request-parameter failures as Sentinel Problem Details with stable error codes and request IDs.
+- Aligned asset API error responses and input bounds in the OpenAPI contract with the implemented controllers and validation behavior.
+- Added a versioned PostgreSQL index for the bounded asset page ordering and removed the unused asset status/name index without rewriting an applied migration.
+
+### Tests and security evidence
+
+- Expanded asset API tests for boundaries, missing records, lifecycle conflicts, authorization failures, and the full create/read/update/deactivate flow.
+- Verified successful asset lifecycle audit attribution and the runtime database role's append-only access to audit history.
+- The application does not authenticate users itself. Identity provider decision Q-004 and proposed role approval Q-016 remain pending; source registration Q-018 remains deferred.
+
+### Validation
+
+- Release-gate commands and CI evidence are recorded in [the verification record](docs/verification-record.md).
+
+## [0.2.0] - Superseded development baseline (unreleased)
 
 ### Added
 
