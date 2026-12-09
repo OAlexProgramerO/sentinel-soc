@@ -19,6 +19,7 @@ import io.sentinel.soc.identity.application.ActorIdentityService;
 import io.sentinel.soc.shared.security.ExternalSubject;
 import io.sentinel.soc.shared.security.SentinelPrincipal;
 import io.sentinel.soc.shared.security.SentinelRole;
+import io.sentinel.soc.shared.security.SentinelRoleMapper;
 import java.net.URI;
 import java.time.Instant;
 import java.util.List;
@@ -162,9 +163,12 @@ class FoundationPostgresIntegrationTest {
 
   @Test
   void runtimeRoleCannotMutateAuditHistory() {
-    assertThatThrownBy(() ->
-            jdbcTemplate.update(
-                "UPDATE sentinel.audit_entries SET outcome = 'SUCCESS' WHERE false"))
+    assertThatThrownBy(
+            () -> jdbcTemplate.update("UPDATE sentinel.audit_entries SET outcome = 'SUCCESS'"))
+        .isInstanceOf(DataAccessException.class);
+    assertThatThrownBy(() -> jdbcTemplate.update("DELETE FROM sentinel.audit_entries"))
+        .isInstanceOf(DataAccessException.class);
+    assertThatThrownBy(() -> jdbcTemplate.execute("TRUNCATE TABLE sentinel.audit_entries"))
         .isInstanceOf(DataAccessException.class);
   }
 
@@ -209,7 +213,8 @@ class FoundationPostgresIntegrationTest {
         UsernamePasswordAuthenticationToken.authenticated(
             new SentinelPrincipal(actorId, subject),
             null,
-            List.of(new SimpleGrantedAuthority(SentinelRole.ASSET_MANAGE)));
+            new SentinelRoleMapper()
+                .map(List.of(new SimpleGrantedAuthority(SentinelRole.ADMINISTRATOR.authority()))));
     var trustedActor = SecurityMockMvcRequestPostProcessors.authentication(authentication);
 
     var createdResponse =
@@ -250,6 +255,10 @@ class FoundationPostgresIntegrationTest {
         .perform(post("/api/v1/assets/{assetId}/deactivate", assetId).with(trustedActor))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.status").value("INACTIVE"));
+    mockMvc
+        .perform(post("/api/v1/assets/{assetId}/deactivate", assetId).with(trustedActor))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.code").value("ASSET_STATE_CONFLICT"));
 
     assertThat(
             jdbcTemplate.queryForObject(
@@ -258,6 +267,13 @@ class FoundationPostgresIntegrationTest {
                 assetId,
                 actorId))
         .isEqualTo(3L);
+    assertThat(
+            jdbcTemplate.queryForList(
+                "SELECT action FROM sentinel.audit_entries WHERE target_id = ? AND actor_id = ?",
+                String.class,
+                assetId,
+                actorId))
+        .containsExactlyInAnyOrder("ASSET_REGISTERED", "ASSET_UPDATED", "ASSET_DEACTIVATED");
   }
 
   @Test
