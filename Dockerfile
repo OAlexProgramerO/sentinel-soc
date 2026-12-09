@@ -2,7 +2,7 @@ FROM eclipse-temurin:21-jre-alpine
 
 WORKDIR /app
 
-COPY target/sentinel-soc-0.2.0-SNAPSHOT.jar /app/sentinel-soc.jar
+COPY target/sentinel-soc-*.jar /app/sentinel-soc.jar
 
 USER 10001:10001
 
