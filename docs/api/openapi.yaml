@@ -38,9 +38,9 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AssetPage' }
-        '401': { description: Authentication required }
-        '403': { description: Asset read permission is required }
-        '400': { description: Invalid page request }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
     post:
       tags: [Assets]
       summary: Register a synthetic monitored asset
@@ -59,9 +59,9 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Asset' }
-        '400': { description: Invalid asset fields }
-        '401': { description: Authentication required }
-        '403': { description: Asset management permission is required }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /assets/{assetId}:
     parameters:
       - in: path
@@ -79,9 +79,10 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Asset' }
-        '401': { description: Authentication required }
-        '403': { description: Asset read permission is required }
-        '404': { description: Asset not found }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
     put:
       tags: [Assets]
       summary: Update an active asset
@@ -98,11 +99,11 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Asset' }
-        '400': { description: Invalid asset fields }
-        '401': { description: Authentication required }
-        '403': { description: Asset management permission is required }
-        '404': { description: Asset not found }
-        '409': { description: Asset is inactive }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /assets/{assetId}/deactivate:
     parameters:
       - in: path
@@ -120,10 +121,11 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Asset' }
-        '401': { description: Authentication required }
-        '403': { description: Asset management permission is required }
-        '404': { description: Asset not found }
-        '409': { description: Asset is already inactive }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /info:
     get:
       tags: [Operations]
@@ -248,15 +250,48 @@ components:
       name: alertId
       required: true
       schema: { type: string, format: uuid }
+  responses:
+    BadRequest:
+      description: Request body, query value, or path parameter is invalid.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unauthorized:
+      description: Authentication is required.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: The principal lacks permission or is not mapped to an application actor.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: The asset does not exist.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: The asset is inactive and cannot undergo this transition.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
   schemas:
     AssetInput:
       type: object
-      additionalProperties: false
       required: [name, assetType]
       properties:
-        name: { type: string, minLength: 1, maxLength: 128 }
+        name:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: '^.*\S.*$'
+          description: Must contain a non-whitespace character and no control characters.
         assetType: { type: string, enum: [WORKSTATION, SERVER, APPLICATION, NETWORK_DEVICE] }
-        description: { type: [string, 'null'], maxLength: 1000 }
+        description:
+          type: [string, 'null']
+          maxLength: 1000
+          pattern: '^[^\p{Cc}]*$'
     Asset:
       type: object
       required: [id, name, assetType, status, createdAt, updatedAt]
@@ -278,6 +313,25 @@ components:
         page: { type: integer, minimum: 0, maximum: 1000 }
         size: { type: integer, minimum: 1, maximum: 100 }
         hasNext: { type: boolean }
+    Problem:
+      type: object
+      required: [type, title, status, detail, code]
+      properties:
+        type: { type: string, format: uri-reference, default: about:blank }
+        title: { type: string }
+        status: { type: integer, minimum: 400, maximum: 599 }
+        detail: { type: string }
+        instance: { type: string, format: uri-reference }
+        code: { type: string, description: Stable machine-readable Sentinel error code. }
+        requestId: { type: string, format: uuid }
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field: { type: string }
+              message: { type: string }
     ApplicationInfo:
       type: object
       required: [name, version, apiBasePath]
