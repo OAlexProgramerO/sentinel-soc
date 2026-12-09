@@ -3,9 +3,12 @@ package io.sentinel.soc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.jayway.jsonpath.JsonPath;
 import io.sentinel.soc.asset.application.AssetService;
 import io.sentinel.soc.asset.domain.Asset;
 import io.sentinel.soc.asset.domain.AssetStateConflictException;
@@ -14,8 +17,11 @@ import io.sentinel.soc.asset.domain.AssetType;
 import io.sentinel.soc.asset.infrastructure.AssetRepository;
 import io.sentinel.soc.identity.application.ActorIdentityService;
 import io.sentinel.soc.shared.security.ExternalSubject;
+import io.sentinel.soc.shared.security.SentinelPrincipal;
+import io.sentinel.soc.shared.security.SentinelRole;
 import java.net.URI;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
@@ -23,7 +29,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.dao.DataAccessException;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -186,6 +196,66 @@ class FoundationPostgresIntegrationTest {
                 "SELECT count(*) FROM sentinel.audit_entries WHERE target_id = ? AND actor_id = ?",
                 Long.class,
                 registered.id(),
+                actorId))
+        .isEqualTo(3L);
+  }
+
+  @Test
+  void completesAndAuditsTheAssetLifecycleThroughTheHttpApi() throws Exception {
+    ExternalSubject subject =
+        new ExternalSubject(URI.create("https://identity.example.test"), "http-api-asset-actor");
+    UUID actorId = actorIdentityService.resolveActorId(subject);
+    var authentication =
+        UsernamePasswordAuthenticationToken.authenticated(
+            new SentinelPrincipal(actorId, subject),
+            null,
+            List.of(new SimpleGrantedAuthority(SentinelRole.ASSET_MANAGE)));
+    var trustedActor = SecurityMockMvcRequestPostProcessors.authentication(authentication);
+
+    var createdResponse =
+        mockMvc
+            .perform(
+                post("/api/v1/assets")
+                    .with(trustedActor)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(
+                        "{\"name\":\"HTTP API workstation\",\"assetType\":\"WORKSTATION\",\"description\":\"Synthetic record\"}"))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.status").value("ACTIVE"))
+            .andReturn();
+    UUID assetId =
+        UUID.fromString(
+            (String) JsonPath.read(createdResponse.getResponse().getContentAsString(), "$.id"));
+
+    mockMvc
+        .perform(get("/api/v1/assets").with(trustedActor).queryParam("size", "100"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.size").value(100));
+    mockMvc
+        .perform(get("/api/v1/assets/{assetId}", assetId).with(trustedActor))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").value(assetId.toString()))
+        .andExpect(jsonPath("$.description").value("Synthetic record"));
+    mockMvc
+        .perform(
+            put("/api/v1/assets/{assetId}", assetId)
+                .with(trustedActor)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"name\":\"Updated HTTP workstation\",\"assetType\":\"SERVER\",\"description\":null}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.name").value("Updated HTTP workstation"))
+        .andExpect(jsonPath("$.assetType").value("SERVER"));
+    mockMvc
+        .perform(post("/api/v1/assets/{assetId}/deactivate", assetId).with(trustedActor))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("INACTIVE"));
+
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM sentinel.audit_entries WHERE target_id = ? AND actor_id = ?",
+                Long.class,
+                assetId,
                 actorId))
         .isEqualTo(3L);
   }
