@@ -75,12 +75,13 @@ class AssetControllerWebMvcTest {
   @Test
   void analystCanReadPage() throws Exception {
     given(assetService.list(0, 25, AssetInventoryFilter.empty()))
-        .willReturn(new AssetService.AssetPage(List.of(), 0, 25, false));
+        .willReturn(new AssetService.AssetPage(List.of(), 0, 25, 0, false));
 
     mockMvc
         .perform(get("/api/v1/assets").with(authentication(SentinelRole.ASSET_READ)))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.items").isArray())
+        .andExpect(jsonPath("$.totalElements").value(0))
         .andExpect(jsonPath("$.hasNext").value(false));
   }
 
@@ -102,7 +103,7 @@ class AssetControllerWebMvcTest {
   @Test
   void returnsAnEmptyPageWithoutInventingResults() throws Exception {
     given(assetService.list(0, 25, AssetInventoryFilter.empty()))
-        .willReturn(new AssetService.AssetPage(List.of(), 0, 25, false));
+        .willReturn(new AssetService.AssetPage(List.of(), 0, 25, 0, false));
 
     mockMvc
         .perform(get("/api/v1/assets").with(authentication(SentinelRole.ASSET_READ)))
@@ -110,6 +111,7 @@ class AssetControllerWebMvcTest {
         .andExpect(jsonPath("$.items").isEmpty())
         .andExpect(jsonPath("$.page").value(0))
         .andExpect(jsonPath("$.size").value(25))
+        .andExpect(jsonPath("$.totalElements").value(0))
         .andExpect(jsonPath("$.hasNext").value(false));
   }
 
@@ -117,7 +119,7 @@ class AssetControllerWebMvcTest {
   void acceptsDocumentedMaximumPageAndSize() throws Exception {
     UUID assetId = UUID.randomUUID();
     given(assetService.list(1000, 100, AssetInventoryFilter.empty()))
-        .willReturn(new AssetService.AssetPage(List.of(asset(assetId)), 1000, 100, false));
+        .willReturn(new AssetService.AssetPage(List.of(asset(assetId)), 1000, 100, 1, false));
 
     mockMvc
         .perform(
@@ -135,14 +137,15 @@ class AssetControllerWebMvcTest {
   void appliesAnExactAssetTypeFilterForAnAuthorizedReader() throws Exception {
     AssetInventoryFilter filter = AssetInventoryFilter.fromParameters("SERVER");
     given(assetService.list(0, 25, filter))
-        .willReturn(new AssetService.AssetPage(List.of(asset(UUID.randomUUID())), 0, 25, false));
+        .willReturn(new AssetService.AssetPage(List.of(asset(UUID.randomUUID())), 0, 25, 1, false));
 
     mockMvc
         .perform(
             get("/api/v1/assets")
                 .queryParam("assetType", "SERVER")
                 .with(authentication(SentinelRole.ASSET_READ)))
-        .andExpect(status().isOk());
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.totalElements").value(1));
 
     verify(assetService).list(0, 25, filter);
   }
@@ -167,7 +170,7 @@ class AssetControllerWebMvcTest {
   void acceptsEachSupportedLifecycleStatus(String statusValue) throws Exception {
     AssetInventoryFilter filter = AssetInventoryFilter.fromParameters(null, statusValue);
     given(assetService.list(0, 25, filter))
-        .willReturn(new AssetService.AssetPage(List.of(), 0, 25, false));
+        .willReturn(new AssetService.AssetPage(List.of(), 0, 25, 0, false));
 
     mockMvc
         .perform(
@@ -198,7 +201,7 @@ class AssetControllerWebMvcTest {
   void trimsSearchBeforeCallingTheInventoryService() throws Exception {
     AssetInventoryFilter filter = AssetInventoryFilter.fromParameters(null, null, "Lab Server");
     given(assetService.list(0, 25, filter))
-        .willReturn(new AssetService.AssetPage(List.of(), 0, 25, false));
+        .willReturn(new AssetService.AssetPage(List.of(), 0, 25, 0, false));
 
     mockMvc
         .perform(
@@ -213,7 +216,7 @@ class AssetControllerWebMvcTest {
   @Test
   void treatsBlankSearchAsOmitted() throws Exception {
     given(assetService.list(0, 25, AssetInventoryFilter.empty()))
-        .willReturn(new AssetService.AssetPage(List.of(), 0, 25, false));
+        .willReturn(new AssetService.AssetPage(List.of(), 0, 25, 0, false));
 
     mockMvc
         .perform(

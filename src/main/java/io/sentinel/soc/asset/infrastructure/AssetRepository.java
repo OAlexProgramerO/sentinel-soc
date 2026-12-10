@@ -66,6 +66,15 @@ public class AssetRepository {
     return jdbcTemplate.query(sql, ASSET_ROW_MAPPER, parameters.toArray());
   }
 
+  public long count(AssetInventoryFilter filter) {
+    List<Object> parameters = new ArrayList<>();
+    String whereClause = whereClause(filter, parameters);
+    Long total =
+        jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM sentinel.assets" + whereClause, Long.class, parameters.toArray());
+    return total == null ? 0 : total;
+  }
+
   private static String whereClause(AssetInventoryFilter filter, List<Object> parameters) {
     List<String> conditions = new ArrayList<>();
     if (filter.assetType() != null) {

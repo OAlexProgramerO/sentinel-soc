@@ -53,10 +53,10 @@ public class AssetService {
   public AssetPage list(int page, int size, AssetInventoryFilter filter) {
     validatePage(page, size);
     long offset = (long) page * size;
-    List<Asset> results = assetRepository.findPage(size + 1, offset, filter);
-    boolean hasNext = results.size() > size;
-    List<Asset> items = hasNext ? results.subList(0, size) : results;
-    return new AssetPage(items, page, size, hasNext);
+    List<Asset> items = assetRepository.findPage(size, offset, filter);
+    long totalElements = assetRepository.count(filter);
+    boolean hasNext = offset + items.size() < totalElements;
+    return new AssetPage(items, page, size, totalElements, hasNext);
   }
 
   @Transactional
@@ -100,7 +100,8 @@ public class AssetService {
     }
   }
 
-  public record AssetPage(List<Asset> items, int page, int size, boolean hasNext) {
+  public record AssetPage(
+      List<Asset> items, int page, int size, long totalElements, boolean hasNext) {
     public AssetPage {
       items = List.copyOf(items);
     }

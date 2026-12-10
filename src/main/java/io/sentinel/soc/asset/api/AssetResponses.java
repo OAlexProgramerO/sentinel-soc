@@ -32,12 +32,14 @@ public final class AssetResponses {
     }
   }
 
-  public record AssetPageView(List<AssetView> items, int page, int size, boolean hasNext) {
+  public record AssetPageView(
+      List<AssetView> items, int page, int size, long totalElements, boolean hasNext) {
     static AssetPageView from(AssetService.AssetPage page) {
       return new AssetPageView(
           page.items().stream().map(AssetView::from).toList(),
           page.page(),
           page.size(),
+          page.totalElements(),
           page.hasNext());
     }
   }

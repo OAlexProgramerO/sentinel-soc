@@ -51,9 +51,9 @@ class AssetServiceTest {
 
   @Test
   void returnsBoundedPageAndIndicatesMoreResults() {
-    List<Asset> results =
-        List.of(asset(AssetStatus.ACTIVE), asset(AssetStatus.ACTIVE), asset(AssetStatus.ACTIVE));
-    given(assetRepository.findPage(3, 4, AssetInventoryFilter.empty())).willReturn(results);
+    List<Asset> results = List.of(asset(AssetStatus.ACTIVE), asset(AssetStatus.ACTIVE));
+    given(assetRepository.findPage(2, 4, AssetInventoryFilter.empty())).willReturn(results);
+    given(assetRepository.count(AssetInventoryFilter.empty())).willReturn(7L);
 
     AssetService.AssetPage page = assetService.list(2, 2);
 
@@ -61,6 +61,23 @@ class AssetServiceTest {
     assertThat(page.hasNext()).isTrue();
     assertThat(page.page()).isEqualTo(2);
     assertThat(page.size()).isEqualTo(2);
+    assertThat(page.totalElements()).isEqualTo(7);
+  }
+
+  @Test
+  void appliesTheSameFiltersToThePageAndItsExactTotal() {
+    AssetInventoryFilter filter = AssetInventoryFilter.fromParameters("SERVER", "ACTIVE", "lab");
+    List<Asset> matching = List.of(asset(AssetStatus.ACTIVE));
+    given(assetRepository.findPage(2, 0, filter)).willReturn(matching);
+    given(assetRepository.count(filter)).willReturn(1L);
+
+    AssetService.AssetPage page = assetService.list(0, 2, filter);
+
+    assertThat(page.items()).isEqualTo(matching);
+    assertThat(page.totalElements()).isEqualTo(1);
+    assertThat(page.hasNext()).isFalse();
+    verify(assetRepository).findPage(2, 0, filter);
+    verify(assetRepository).count(filter);
   }
 
   @Test
