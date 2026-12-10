@@ -10,7 +10,7 @@ public record AssetInventoryFilter(AssetType assetType, AssetStatus status, Stri
   private static final AssetInventoryFilter EMPTY = new AssetInventoryFilter(null, null, null);
 
   public AssetInventoryFilter {
-    if (search != null && search.length() > MAX_SEARCH_LENGTH) {
+    if (search != null && search.codePointCount(0, search.length()) > MAX_SEARCH_LENGTH) {
       throw new AssetInventoryFilterException();
     }
     if (search != null) {

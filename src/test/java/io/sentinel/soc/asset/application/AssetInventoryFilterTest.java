@@ -64,8 +64,13 @@ class AssetInventoryFilterTest {
     String maximum = "x".repeat(AssetInventoryFilter.MAX_SEARCH_LENGTH);
     assertThat(AssetInventoryFilter.fromParameters(null, null, maximum).search())
         .isEqualTo(maximum);
+    String maximumUnicode = "😀".repeat(AssetInventoryFilter.MAX_SEARCH_LENGTH);
+    assertThat(AssetInventoryFilter.fromParameters(null, null, maximumUnicode).search())
+        .isEqualTo(maximumUnicode);
 
     assertThatThrownBy(() -> AssetInventoryFilter.fromParameters(null, null, maximum + "x"))
+        .isInstanceOf(AssetInventoryFilterException.class);
+    assertThatThrownBy(() -> AssetInventoryFilter.fromParameters(null, null, maximumUnicode + "😀"))
         .isInstanceOf(AssetInventoryFilterException.class);
   }
 
