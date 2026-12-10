@@ -130,6 +130,111 @@ class FoundationPostgresIntegrationTest {
   }
 
   @Test
+  void filtersPersistedInventoryBeforePaginationAndReportsExactCounts() throws Exception {
+    String marker = "v022-inventory-" + UUID.randomUUID();
+    Instant start = Instant.now().plusSeconds(120);
+    Asset activeServerOlder =
+        inventoryAsset(marker + "-server-older", AssetType.SERVER, AssetStatus.ACTIVE, start);
+    Asset inactiveServer =
+        inventoryAsset(
+            marker + "-server-inactive",
+            AssetType.SERVER,
+            AssetStatus.INACTIVE,
+            start.plusSeconds(1));
+    Asset activeServerNewer =
+        inventoryAsset(
+            marker + "-server-newer", AssetType.SERVER, AssetStatus.ACTIVE, start.plusSeconds(2));
+    Asset activeWorkstation =
+        inventoryAsset(
+            marker + "-workstation",
+            AssetType.WORKSTATION,
+            AssetStatus.ACTIVE,
+            start.plusSeconds(3));
+    for (Asset asset :
+        List.of(activeServerOlder, inactiveServer, activeServerNewer, activeWorkstation)) {
+      assetRepository.insert(asset);
+    }
+
+    ExternalSubject subject =
+        new ExternalSubject(
+            URI.create("https://identity.example.test"), "inventory-reader-" + UUID.randomUUID());
+    var authentication =
+        UsernamePasswordAuthenticationToken.authenticated(
+            new SentinelPrincipal(UUID.randomUUID(), subject),
+            null,
+            new SentinelRoleMapper()
+                .map(List.of(new SimpleGrantedAuthority(SentinelRole.ANALYST.authority()))));
+    var trustedReader = SecurityMockMvcRequestPostProcessors.authentication(authentication);
+
+    mockMvc
+        .perform(
+            get("/api/v1/assets")
+                .queryParam("assetType", "SERVER")
+                .queryParam("status", "ACTIVE")
+                .queryParam("search", "  " + marker.toUpperCase() + "  ")
+                .queryParam("page", "0")
+                .queryParam("size", "1")
+                .with(trustedReader))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.totalElements").value(2))
+        .andExpect(jsonPath("$.hasNext").value(true))
+        .andExpect(jsonPath("$.items.length()").value(1))
+        .andExpect(jsonPath("$.items[0].id").value(activeServerNewer.id().toString()));
+
+    mockMvc
+        .perform(
+            get("/api/v1/assets")
+                .queryParam("assetType", "SERVER")
+                .queryParam("status", "ACTIVE")
+                .queryParam("search", marker)
+                .queryParam("page", "1")
+                .queryParam("size", "1")
+                .with(trustedReader))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.totalElements").value(2))
+        .andExpect(jsonPath("$.hasNext").value(false))
+        .andExpect(jsonPath("$.items[0].id").value(activeServerOlder.id().toString()));
+
+    mockMvc
+        .perform(
+            get("/api/v1/assets")
+                .queryParam("assetType", "SERVER")
+                .queryParam("status", "INACTIVE")
+                .queryParam("search", marker)
+                .with(trustedReader))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.totalElements").value(1))
+        .andExpect(jsonPath("$.items[0].id").value(inactiveServer.id().toString()));
+
+    mockMvc
+        .perform(
+            get("/api/v1/assets")
+                .queryParam("assetType", "WORKSTATION")
+                .queryParam("status", "ACTIVE")
+                .queryParam("search", "   ")
+                .with(trustedReader))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.totalElements").value(1))
+        .andExpect(jsonPath("$.items[0].id").value(activeWorkstation.id().toString()));
+
+    mockMvc
+        .perform(
+            get("/api/v1/assets")
+                .queryParam("assetType", "SERVER")
+                .queryParam("status", "ACTIVE")
+                .queryParam("search", marker + "%' OR 1=1 --")
+                .with(trustedReader))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.totalElements").value(0))
+        .andExpect(jsonPath("$.items").isEmpty());
+  }
+
+  private static Asset inventoryAsset(
+      String name, AssetType type, AssetStatus status, Instant createdAt) {
+    return new Asset(UUID.randomUUID(), name, type, null, status, createdAt, createdAt);
+  }
+
+  @Test
   void verifiesTheApplicationDatabaseConnection() {
     assertThat(jdbcTemplate.queryForObject("SELECT 1", Integer.class)).isEqualTo(1);
   }
