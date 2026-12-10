@@ -23,18 +23,41 @@ paths:
     get:
       tags: [Assets]
       summary: List assets with bounded pagination
+      description: |
+        Filters are combined with AND before pagination. Results are ordered by createdAt descending, then id ascending.
+        The response totalElements is the exact count after filtering and before pagination. Search is a case-insensitive
+        literal substring of the asset name; surrounding whitespace is trimmed and a blank value is ignored.
+        Example: /api/v1/assets?assetType=SERVER&status=ACTIVE&search=finance&page=0&size=25
       security:
         - bearerAuth: []
       parameters:
         - in: query
           name: page
+          description: Zero-based page number.
           schema: { type: integer, minimum: 0, maximum: 1000, default: 0 }
         - in: query
           name: size
+          description: Maximum number of assets returned in one page.
           schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+        - in: query
+          name: assetType
+          description: Exact, case-sensitive asset type. Omit to include every type.
+          schema:
+            type: string
+            enum: [WORKSTATION, SERVER, APPLICATION, NETWORK_DEVICE]
+        - in: query
+          name: status
+          description: Exact, case-sensitive lifecycle status. Omit to include both states.
+          schema:
+            type: string
+            enum: [ACTIVE, INACTIVE]
+        - in: query
+          name: search
+          description: Up to 128 characters; case-insensitive literal substring of name. Blank terms are ignored.
+          schema: { type: string, maxLength: 128 }
       responses:
         '200':
-          description: Bounded asset page
+          description: Bounded page in deterministic order with an exact filtered total count
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AssetPage' }
@@ -305,13 +328,18 @@ components:
         updatedAt: { type: string, format: date-time }
     AssetPage:
       type: object
-      required: [items, page, size, hasNext]
+      required: [items, page, size, totalElements, hasNext]
       properties:
         items:
           type: array
           items: { $ref: '#/components/schemas/Asset' }
         page: { type: integer, minimum: 0, maximum: 1000 }
         size: { type: integer, minimum: 1, maximum: 100 }
+        totalElements:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Exact number of assets matching all supplied filters before pagination.
         hasNext: { type: boolean }
     Problem:
       type: object
