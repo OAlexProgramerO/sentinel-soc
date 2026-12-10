@@ -3,6 +3,7 @@ package io.sentinel.soc.asset.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.sentinel.soc.asset.domain.AssetStatus;
 import io.sentinel.soc.asset.domain.AssetType;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -18,6 +19,12 @@ class AssetInventoryFilterTest {
   }
 
   @ParameterizedTest
+  @EnumSource(AssetStatus.class)
+  void acceptsEverySupportedLifecycleStatus(AssetStatus status) {
+    assertThat(AssetInventoryFilter.fromParameters(null, status.name()).status()).isEqualTo(status);
+  }
+
+  @ParameterizedTest
   @NullSource
   void omittingTheTypeFilterPreservesTheUnfilteredInventory(String assetType) {
     assertThat(AssetInventoryFilter.fromParameters(assetType))
@@ -28,6 +35,13 @@ class AssetInventoryFilterTest {
   @org.junit.jupiter.params.provider.ValueSource(strings = {"", "server", "OTHER"})
   void rejectsEmptyUnsupportedAndCaseVariantValues(String assetType) {
     assertThatThrownBy(() -> AssetInventoryFilter.fromParameters(assetType))
+        .isInstanceOf(AssetInventoryFilterException.class);
+  }
+
+  @ParameterizedTest
+  @org.junit.jupiter.params.provider.ValueSource(strings = {"", "active", "DELETED"})
+  void rejectsEmptyUnsupportedAndCaseVariantStatuses(String status) {
+    assertThatThrownBy(() -> AssetInventoryFilter.fromParameters(null, status))
         .isInstanceOf(AssetInventoryFilterException.class);
   }
 }

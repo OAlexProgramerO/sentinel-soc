@@ -9,6 +9,7 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -54,15 +55,28 @@ public class AssetRepository {
   }
 
   public List<Asset> findPage(int limit, long offset, AssetInventoryFilter filter) {
-    String whereClause = filter.assetType() == null ? "" : " WHERE asset_type = ?";
+    List<Object> parameters = new ArrayList<>();
+    String whereClause = whereClause(filter, parameters);
     String sql =
         "SELECT * FROM sentinel.assets"
             + whereClause
             + " ORDER BY created_at DESC, id LIMIT ? OFFSET ?";
-    if (filter.assetType() == null) {
-      return jdbcTemplate.query(sql, ASSET_ROW_MAPPER, limit, offset);
+    parameters.add(limit);
+    parameters.add(offset);
+    return jdbcTemplate.query(sql, ASSET_ROW_MAPPER, parameters.toArray());
+  }
+
+  private static String whereClause(AssetInventoryFilter filter, List<Object> parameters) {
+    List<String> conditions = new ArrayList<>();
+    if (filter.assetType() != null) {
+      conditions.add("asset_type = ?");
+      parameters.add(filter.assetType().name());
     }
-    return jdbcTemplate.query(sql, ASSET_ROW_MAPPER, filter.assetType().name(), limit, offset);
+    if (filter.status() != null) {
+      conditions.add("status = ?");
+      parameters.add(filter.status().name());
+    }
+    return conditions.isEmpty() ? "" : " WHERE " + String.join(" AND ", conditions);
   }
 
   public int updateActive(

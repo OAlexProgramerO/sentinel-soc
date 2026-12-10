@@ -162,6 +162,38 @@ class AssetControllerWebMvcTest {
     verifyNoInteractions(assetService);
   }
 
+  @ParameterizedTest
+  @ValueSource(strings = {"ACTIVE", "INACTIVE"})
+  void acceptsEachSupportedLifecycleStatus(String statusValue) throws Exception {
+    AssetInventoryFilter filter = AssetInventoryFilter.fromParameters(null, statusValue);
+    given(assetService.list(0, 25, filter))
+        .willReturn(new AssetService.AssetPage(List.of(), 0, 25, false));
+
+    mockMvc
+        .perform(
+            get("/api/v1/assets")
+                .queryParam("status", statusValue)
+                .with(authentication(SentinelRole.ASSET_READ)))
+        .andExpect(status().isOk());
+
+    verify(assetService).list(0, 25, filter);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"", "active", "DELETED"})
+  void rejectsEmptyUnsupportedAndCaseVariantStatuses(String statusValue) throws Exception {
+    mockMvc
+        .perform(
+            get("/api/v1/assets")
+                .queryParam("status", statusValue)
+                .with(authentication(SentinelRole.ASSET_READ)))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("INVALID_PARAMETER"))
+        .andExpect(jsonPath("$.requestId").exists());
+
+    verifyNoInteractions(assetService);
+  }
+
   @Test
   void rejectsNonNumericPageWithTheStableParameterError() throws Exception {
     mockMvc
