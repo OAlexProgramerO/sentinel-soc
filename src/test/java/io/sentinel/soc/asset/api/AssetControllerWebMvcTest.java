@@ -73,6 +73,19 @@ class AssetControllerWebMvcTest {
   }
 
   @Test
+  void rejectsAnonymousFilteredAssetReadBeforeCallingTheService() throws Exception {
+    mockMvc
+        .perform(
+            get("/api/v1/assets")
+                .queryParam("assetType", "SERVER")
+                .queryParam("status", "INACTIVE")
+                .queryParam("search", "synthetic"))
+        .andExpect(status().isUnauthorized());
+
+    verifyNoInteractions(assetService);
+  }
+
+  @Test
   void analystCanReadPage() throws Exception {
     given(assetService.list(0, 25, AssetInventoryFilter.empty()))
         .willReturn(new AssetService.AssetPage(List.of(), 0, 25, 0, false));
@@ -479,6 +492,20 @@ class AssetControllerWebMvcTest {
     mockMvc
         .perform(get("/api/v1/assets").with(authentication("ROLE_UNKNOWN")))
         .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void rejectsUnknownRoleBeforeFilteredAssetRead() throws Exception {
+    mockMvc
+        .perform(
+            get("/api/v1/assets")
+                .queryParam("assetType", "SERVER")
+                .queryParam("status", "INACTIVE")
+                .queryParam("search", "synthetic")
+                .with(authentication("ROLE_UNKNOWN")))
+        .andExpect(status().isForbidden());
+
+    verifyNoInteractions(assetService);
   }
 
   @Test
