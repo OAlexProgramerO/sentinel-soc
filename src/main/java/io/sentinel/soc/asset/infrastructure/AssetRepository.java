@@ -1,5 +1,6 @@
 package io.sentinel.soc.asset.infrastructure;
 
+import io.sentinel.soc.asset.application.AssetInventoryFilter;
 import io.sentinel.soc.asset.domain.Asset;
 import io.sentinel.soc.asset.domain.AssetStatus;
 import io.sentinel.soc.asset.domain.AssetType;
@@ -49,11 +50,19 @@ public class AssetRepository {
   }
 
   public List<Asset> findPage(int limit, long offset) {
-    return jdbcTemplate.query(
-        "SELECT * FROM sentinel.assets ORDER BY created_at DESC, id LIMIT ? OFFSET ?",
-        ASSET_ROW_MAPPER,
-        limit,
-        offset);
+    return findPage(limit, offset, AssetInventoryFilter.empty());
+  }
+
+  public List<Asset> findPage(int limit, long offset, AssetInventoryFilter filter) {
+    String whereClause = filter.assetType() == null ? "" : " WHERE asset_type = ?";
+    String sql =
+        "SELECT * FROM sentinel.assets"
+            + whereClause
+            + " ORDER BY created_at DESC, id LIMIT ? OFFSET ?";
+    if (filter.assetType() == null) {
+      return jdbcTemplate.query(sql, ASSET_ROW_MAPPER, limit, offset);
+    }
+    return jdbcTemplate.query(sql, ASSET_ROW_MAPPER, filter.assetType().name(), limit, offset);
   }
 
   public int updateActive(

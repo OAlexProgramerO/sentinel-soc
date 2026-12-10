@@ -1,5 +1,6 @@
 package io.sentinel.soc.shared.web;
 
+import io.sentinel.soc.asset.application.AssetInventoryFilterException;
 import io.sentinel.soc.asset.domain.AssetNotFoundException;
 import io.sentinel.soc.asset.domain.AssetPageRequestException;
 import io.sentinel.soc.asset.domain.AssetStateConflictException;
@@ -80,6 +81,18 @@ public class GlobalExceptionHandler {
         HttpStatus.BAD_REQUEST,
         "Invalid request parameter",
         "One or more request parameters are invalid.",
+        "INVALID_PARAMETER",
+        request,
+        List.of());
+  }
+
+  @ExceptionHandler(AssetInventoryFilterException.class)
+  public ResponseEntity<ProblemDetail> handleInvalidAssetFilter(
+      AssetInventoryFilterException exception, HttpServletRequest request) {
+    return response(
+        HttpStatus.BAD_REQUEST,
+        "Invalid asset filter",
+        "One or more asset filter values are invalid.",
         "INVALID_PARAMETER",
         request,
         List.of());

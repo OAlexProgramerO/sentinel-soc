@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import io.sentinel.soc.asset.application.AssetInventoryFilter;
 import io.sentinel.soc.asset.application.AssetService;
 import io.sentinel.soc.asset.domain.Asset;
 import io.sentinel.soc.asset.domain.AssetNotFoundException;
@@ -33,6 +34,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -72,7 +74,8 @@ class AssetControllerWebMvcTest {
 
   @Test
   void analystCanReadPage() throws Exception {
-    given(assetService.list(0, 25)).willReturn(new AssetService.AssetPage(List.of(), 0, 25, false));
+    given(assetService.list(0, 25, AssetInventoryFilter.empty()))
+        .willReturn(new AssetService.AssetPage(List.of(), 0, 25, false));
 
     mockMvc
         .perform(get("/api/v1/assets").with(authentication(SentinelRole.ASSET_READ)))
@@ -98,7 +101,8 @@ class AssetControllerWebMvcTest {
 
   @Test
   void returnsAnEmptyPageWithoutInventingResults() throws Exception {
-    given(assetService.list(0, 25)).willReturn(new AssetService.AssetPage(List.of(), 0, 25, false));
+    given(assetService.list(0, 25, AssetInventoryFilter.empty()))
+        .willReturn(new AssetService.AssetPage(List.of(), 0, 25, false));
 
     mockMvc
         .perform(get("/api/v1/assets").with(authentication(SentinelRole.ASSET_READ)))
@@ -112,7 +116,7 @@ class AssetControllerWebMvcTest {
   @Test
   void acceptsDocumentedMaximumPageAndSize() throws Exception {
     UUID assetId = UUID.randomUUID();
-    given(assetService.list(1000, 100))
+    given(assetService.list(1000, 100, AssetInventoryFilter.empty()))
         .willReturn(new AssetService.AssetPage(List.of(asset(assetId)), 1000, 100, false));
 
     mockMvc
@@ -125,6 +129,37 @@ class AssetControllerWebMvcTest {
         .andExpect(jsonPath("$.page").value(1000))
         .andExpect(jsonPath("$.size").value(100))
         .andExpect(jsonPath("$.items.length()").value(1));
+  }
+
+  @Test
+  void appliesAnExactAssetTypeFilterForAnAuthorizedReader() throws Exception {
+    AssetInventoryFilter filter = AssetInventoryFilter.fromParameters("SERVER");
+    given(assetService.list(0, 25, filter))
+        .willReturn(new AssetService.AssetPage(List.of(asset(UUID.randomUUID())), 0, 25, false));
+
+    mockMvc
+        .perform(
+            get("/api/v1/assets")
+                .queryParam("assetType", "SERVER")
+                .with(authentication(SentinelRole.ASSET_READ)))
+        .andExpect(status().isOk());
+
+    verify(assetService).list(0, 25, filter);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"", "server", "UNKNOWN"})
+  void rejectsEmptyUnsupportedAndCaseVariantAssetTypes(String assetType) throws Exception {
+    mockMvc
+        .perform(
+            get("/api/v1/assets")
+                .queryParam("assetType", assetType)
+                .with(authentication(SentinelRole.ASSET_READ)))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("INVALID_PARAMETER"))
+        .andExpect(jsonPath("$.requestId").exists());
+
+    verifyNoInteractions(assetService);
   }
 
   @Test

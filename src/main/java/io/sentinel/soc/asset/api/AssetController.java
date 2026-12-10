@@ -1,5 +1,6 @@
 package io.sentinel.soc.asset.api;
 
+import io.sentinel.soc.asset.application.AssetInventoryFilter;
 import io.sentinel.soc.asset.application.AssetService;
 import io.sentinel.soc.shared.security.AuthenticatedActorResolver;
 import jakarta.validation.Valid;
@@ -35,8 +36,10 @@ public class AssetController {
   @GetMapping
   public AssetResponses.AssetPageView list(
       @RequestParam(defaultValue = "0") @Min(0) @Max(1000) int page,
-      @RequestParam(defaultValue = "25") @Min(1) @Max(100) int size) {
-    return AssetResponses.AssetPageView.from(assetService.list(page, size));
+      @RequestParam(defaultValue = "25") @Min(1) @Max(100) int size,
+      @RequestParam(required = false) String assetType) {
+    return AssetResponses.AssetPageView.from(
+        assetService.list(page, size, AssetInventoryFilter.fromParameters(assetType)));
   }
 
   @GetMapping("/{assetId}")

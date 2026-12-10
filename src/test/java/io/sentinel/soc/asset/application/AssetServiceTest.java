@@ -53,7 +53,7 @@ class AssetServiceTest {
   void returnsBoundedPageAndIndicatesMoreResults() {
     List<Asset> results =
         List.of(asset(AssetStatus.ACTIVE), asset(AssetStatus.ACTIVE), asset(AssetStatus.ACTIVE));
-    given(assetRepository.findPage(3, 4)).willReturn(results);
+    given(assetRepository.findPage(3, 4, AssetInventoryFilter.empty())).willReturn(results);
 
     AssetService.AssetPage page = assetService.list(2, 2);
 

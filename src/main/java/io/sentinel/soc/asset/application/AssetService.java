@@ -46,9 +46,14 @@ public class AssetService {
 
   @Transactional(readOnly = true)
   public AssetPage list(int page, int size) {
+    return list(page, size, AssetInventoryFilter.empty());
+  }
+
+  @Transactional(readOnly = true)
+  public AssetPage list(int page, int size, AssetInventoryFilter filter) {
     validatePage(page, size);
     long offset = (long) page * size;
-    List<Asset> results = assetRepository.findPage(size + 1, offset);
+    List<Asset> results = assetRepository.findPage(size + 1, offset, filter);
     boolean hasNext = results.size() > size;
     List<Asset> items = hasNext ? results.subList(0, size) : results;
     return new AssetPage(items, page, size, hasNext);
