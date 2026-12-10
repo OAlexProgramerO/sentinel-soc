@@ -49,15 +49,14 @@ class SecurityWebMvcTest {
   void exposesNonSensitiveApplicationInformation() throws Exception {
     given(applicationInfoService.getInformation())
         .willReturn(
-            new ApplicationInfoService.ApplicationInfoResponse(
-                "Sentinel SOC", "0.2.2-SNAPSHOT", "/api/v1"));
+            new ApplicationInfoService.ApplicationInfoResponse("Sentinel SOC", "0.2.2", "/api/v1"));
 
     mockMvc
         .perform(get("/api/v1/info"))
         .andExpect(status().isOk())
         .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
         .andExpect(jsonPath("$.name").value("Sentinel SOC"))
-        .andExpect(jsonPath("$.version").value("0.2.2-SNAPSHOT"))
+        .andExpect(jsonPath("$.version").value("0.2.2"))
         .andExpect(jsonPath("$.apiBasePath").value("/api/v1"))
         .andExpect(header().exists(RequestIdFilter.HEADER_NAME));
   }

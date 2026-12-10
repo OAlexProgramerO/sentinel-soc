@@ -2,9 +2,9 @@
 
 All notable changes are documented here. The project follows Semantic Versioning principles; milestones before 1.0.0 are not stable production releases.
 
-## [0.2.2] - Unreleased
+## [0.2.2] - 2026-12-10
 
-Asset inventory query and filtering improvements are in development.
+Asset inventory query and filtering release.
 
 ### Added
 
@@ -14,7 +14,7 @@ Asset inventory query and filtering improvements are in development.
 
 ### Validation status
 
-- Local focused API/service tests pass. PostgreSQL/Testcontainers validation and the final release gate are pending; see [the verification record](docs/verification-record.md).
+- Local Java 21 verification passed: 105 tests, 0 failures, 0 errors, and 12 Docker-dependent PostgreSQL tests skipped because Docker is unavailable locally. Hosted GitHub Actions passed all tests and started the application with PostgreSQL; see [the verification record](docs/verification-record.md).
 
 ## [0.2.1] - 2026-12-09
 

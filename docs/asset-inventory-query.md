@@ -1,6 +1,6 @@
 # V0.2.2 Asset Inventory Query Contract
 
-**Status:** Implemented on `main`; hosted PostgreSQL validation and final release gates are pending. Existing callers may continue using the current `page` and `size` parameters without filters.
+**Status:** Released in V0.2.2. Existing callers may continue using the current `page` and `size` parameters without filters.
 
 ## Query parameters
 
@@ -33,6 +33,6 @@ The existing `(created_at DESC, id ASC)` index supports the deterministic page o
 ## Acceptance evidence
 
 - Controller and service validation cover exact enum values, empty values, and pagination bounds.
-- PostgreSQL-backed tests cover combined filters, case-insensitive name search, literal search terms, filtered page counts, empty matches, ordering, and both lifecycle states.
+- PostgreSQL-backed tests cover combined filters, case-insensitive name search, literal search terms, filtered page counts, empty matches, ordering, and both lifecycle states; hosted CI passed these tests.
 - Anonymous and insufficiently privileged requests remain denied; the existing authorized read permission continues to apply.
 - OpenAPI and the synchronized root README describe only behavior that has passed verification.
