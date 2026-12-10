@@ -13,6 +13,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -44,12 +45,12 @@ public class AssetService {
     return assetRepository.findById(assetId).orElseThrow(() -> new AssetNotFoundException(assetId));
   }
 
-  @Transactional(readOnly = true)
+  @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
   public AssetPage list(int page, int size) {
     return list(page, size, AssetInventoryFilter.empty());
   }
 
-  @Transactional(readOnly = true)
+  @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
   public AssetPage list(int page, int size, AssetInventoryFilter filter) {
     validatePage(page, size);
     long offset = (long) page * size;
