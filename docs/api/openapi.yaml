@@ -1,9 +1,9 @@
 openapi: 3.1.0
 info:
   title: Sentinel SOC API
-  version: 0.2.1
+  version: 0.2.2
   description: |
-    V0.2.1 API. Application information, health operations, and the synthetic asset registry are implemented.
+    V0.2.2-SNAPSHOT API. Application information, health operations, and the synthetic asset registry are implemented.
     The bearerAuth requirement describes the principal expected from a trusted authentication adapter; no
     identity provider, token validation, or sign-in flow is configured in this milestone. Event ingestion,
     alert, and incident operations below remain proposals for later milestones.
@@ -53,7 +53,7 @@ paths:
             enum: [ACTIVE, INACTIVE]
         - in: query
           name: search
-          description: Up to 128 characters; case-insensitive literal substring of name. Blank terms are ignored.
+          description: Up to 128 Unicode code points; case-insensitive literal substring of name. Blank terms are ignored.
           schema: { type: string, maxLength: 128 }
       responses:
         '200':
@@ -365,7 +365,7 @@ components:
       required: [name, version, apiBasePath]
       properties:
         name: { type: string, example: Sentinel SOC }
-        version: { type: string, example: 0.2.1 }
+        version: { type: string, example: 0.2.2-SNAPSHOT }
         apiBasePath: { type: string, example: /api/v1 }
     Health:
       type: object

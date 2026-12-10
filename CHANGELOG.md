@@ -2,6 +2,20 @@
 
 All notable changes are documented here. The project follows Semantic Versioning principles; milestones before 1.0.0 are not stable production releases.
 
+## [0.2.2] - Unreleased
+
+Asset inventory query and filtering improvements are in development.
+
+### Added
+
+- Added optional exact `assetType` and lifecycle `status` filters to the authorized asset inventory query.
+- Added bounded case-insensitive literal substring search against the existing asset name.
+- Added exact `totalElements` for records matching filters before pagination while preserving existing page bounds and deterministic ordering.
+
+### Validation status
+
+- Local focused API/service tests pass. PostgreSQL/Testcontainers validation and the final release gate are pending; see [the verification record](docs/verification-record.md).
+
 ## [0.2.1] - 2026-12-09
 
 Asset Registry hardening release. The changes verify and document the existing synthetic asset registry; they do not add event ingestion, detection, alerting, incident management, or an identity provider.

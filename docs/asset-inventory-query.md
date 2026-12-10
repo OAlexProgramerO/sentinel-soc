@@ -4,13 +4,13 @@
 
 ## Query parameters
 
-The authenticated `GET /api/v1/assets` operation will retain its existing bounded pagination and add these optional filters:
+The authenticated `GET /api/v1/assets` operation retains its existing bounded pagination and accepts these optional filters:
 
 | Parameter | Accepted values | Behavior |
 |---|---|---|
 | `assetType` | `WORKSTATION`, `SERVER`, `APPLICATION`, `NETWORK_DEVICE` | Exact, case-sensitive match. Omission includes every type; an empty or unsupported value is a safe `400` response. |
 | `status` | `ACTIVE`, `INACTIVE` | Exact, case-sensitive match. Omission includes both lifecycle states; an empty or unsupported value is a safe `400` response. |
-| `search` | Up to 128 characters | Case-insensitive substring search against `name` only. Leading and trailing Java whitespace is trimmed; an empty or whitespace-only term is treated as omitted. Matching is literal, so `%`, `_`, quotes, and SQL-like text are not wildcard or SQL syntax. |
+| `search` | Up to 128 Unicode code points | Case-insensitive substring search against `name` only. Leading and trailing Java whitespace is trimmed; an empty or whitespace-only term is treated as omitted. Matching is literal, so `%`, `_`, quotes, and SQL-like text are not wildcard or SQL syntax. |
 | `page` | `0` through `1000`; default `0` | Existing zero-based page number. |
 | `size` | `1` through `100`; default `25` | Existing maximum page size. |
 
