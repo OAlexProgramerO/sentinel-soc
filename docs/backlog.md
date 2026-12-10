@@ -15,6 +15,7 @@ Priorities reflect a coherent single-developer demonstration. All acceptance cri
 - **ST-011 [Must]:** As an administrator, I grant role permissions. **Accept:** all protected operations deny by default and role tests cover allowed and denied cases.
 - **ST-012 [Should]:** As an operator, I register/deactivate synthetic monitored assets and scoped sources. **Accept:** identifiers/status are validated, secrets are never returned, and changes are audited.
 - **ST-013 [Must for V0.2.1]:** As an asset API maintainer, I can rely on the existing synthetic registry's bounded contract and auditable lifecycle. **Accept:** API authorization and error behavior, request and pagination boundaries, lifecycle conflicts, PostgreSQL constraints/indexes, and transactional actor-attributed audit entries have positive and negative verification; provider and source integration remain out of scope. See `docs/asset-registry-hardening.md`.
+- **ST-014 [Must for V0.2.2]:** As an authorized asset reader, I can filter the bounded inventory by existing asset type and lifecycle status and search existing names. **Accept:** exact supported enum values, bounded literal case-insensitive name matching, filters applied before page slicing, exact filtered `totalElements`, stable existing ordering, safe errors, and PostgreSQL-backed combination tests. No new asset fields, external search service, or speculative indexes. See `docs/asset-inventory-query.md`.
 
 ## EPIC E3 — Event intake and normalization
 

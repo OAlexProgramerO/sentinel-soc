@@ -1,5 +1,12 @@
 # Verification record
 
+## V0.2.2 baseline — 2026-12-10
+
+- Verified `C:\Github\sentinel-soc`, branch `main`, clean worktree, `origin` at `https://github.com/OAlexProgramerO/sentinel-soc.git`, and `origin/main` at V0.2.1 commit `5b7c3351ec0ebe693233f3051de89dbfbb940496` before changes.
+- Inspected the README, changelog, backlog, roadmap, verification record, asset hardening contract, ADR-0003 and ADR-0006, OpenAPI asset paths, controllers, DTOs, service, repository, domain enums, V1–V3 migrations, tests, CI workflow, and master prompt.
+- Baseline `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed on Temurin JDK 21.0.11.10: 69 tests, 0 failures, 0 errors, 11 Docker-dependent PostgreSQL tests skipped because Docker is unavailable locally. Packaging and Spotless passed. Maven emitted non-blocking HTTP 401 metadata warnings for configured Flyway and Red Gate feeds.
+- The existing inventory supports only bounded `page`/`size`, deterministic `created_at DESC, id ASC` ordering, and `hasNext`; there are no type, status, name-search, or total-count query parameters. Existing persisted `asset_type`, `status`, and `name` fields support the scoped V0.2.2 filters without a schema migration.
+
 ## V0.2.1 asset registry hardening — 2026-12-09
 
 - Release candidate commit `25810197d311a10455e320c7d0c1ccfb26ef11d4` on `main` uses project version `0.2.1`. `origin` is `https://github.com/OAlexProgramerO/sentinel-soc.git`.
