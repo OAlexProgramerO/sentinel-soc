@@ -163,6 +163,32 @@ class AssetControllerWebMvcTest {
     verify(assetService).list(0, 25, filter);
   }
 
+  @Test
+  void combinesFiltersWithExistingPaginationAtTheHttpBoundary() throws Exception {
+    AssetInventoryFilter filter =
+        AssetInventoryFilter.fromParameters("SERVER", "ACTIVE", "critical host");
+    Asset matching = asset(UUID.randomUUID());
+    given(assetService.list(1, 1, filter))
+        .willReturn(new AssetService.AssetPage(List.of(matching), 1, 1, 2, false));
+
+    mockMvc
+        .perform(
+            get("/api/v1/assets")
+                .queryParam("assetType", "SERVER")
+                .queryParam("status", "ACTIVE")
+                .queryParam("search", " critical host ")
+                .queryParam("page", "1")
+                .queryParam("size", "1")
+                .with(authentication(SentinelRole.ASSET_READ)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.page").value(1))
+        .andExpect(jsonPath("$.size").value(1))
+        .andExpect(jsonPath("$.totalElements").value(2))
+        .andExpect(jsonPath("$.items[0].id").value(matching.id().toString()));
+
+    verify(assetService).list(1, 1, filter);
+  }
+
   @ParameterizedTest
   @ValueSource(strings = {"", "server", "UNKNOWN"})
   void rejectsEmptyUnsupportedAndCaseVariantAssetTypes(String assetType) throws Exception {
