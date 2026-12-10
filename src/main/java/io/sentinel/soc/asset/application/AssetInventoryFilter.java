@@ -3,9 +3,23 @@ package io.sentinel.soc.asset.application;
 import io.sentinel.soc.asset.domain.AssetStatus;
 import io.sentinel.soc.asset.domain.AssetType;
 
-public record AssetInventoryFilter(AssetType assetType, AssetStatus status) {
+public record AssetInventoryFilter(AssetType assetType, AssetStatus status, String search) {
 
-  private static final AssetInventoryFilter EMPTY = new AssetInventoryFilter(null, null);
+  public static final int MAX_SEARCH_LENGTH = 128;
+
+  private static final AssetInventoryFilter EMPTY = new AssetInventoryFilter(null, null, null);
+
+  public AssetInventoryFilter {
+    if (search != null && search.length() > MAX_SEARCH_LENGTH) {
+      throw new AssetInventoryFilterException();
+    }
+    if (search != null) {
+      search = search.strip();
+      if (search.isEmpty()) {
+        search = null;
+      }
+    }
+  }
 
   public static AssetInventoryFilter empty() {
     return EMPTY;
@@ -16,7 +30,12 @@ public record AssetInventoryFilter(AssetType assetType, AssetStatus status) {
   }
 
   public static AssetInventoryFilter fromParameters(String assetType, String status) {
-    return new AssetInventoryFilter(parseType(assetType), parseStatus(status));
+    return fromParameters(assetType, status, null);
+  }
+
+  public static AssetInventoryFilter fromParameters(
+      String assetType, String status, String search) {
+    return new AssetInventoryFilter(parseType(assetType), parseStatus(status), search);
   }
 
   private static AssetType parseType(String assetType) {

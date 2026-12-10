@@ -195,6 +195,53 @@ class AssetControllerWebMvcTest {
   }
 
   @Test
+  void trimsSearchBeforeCallingTheInventoryService() throws Exception {
+    AssetInventoryFilter filter = AssetInventoryFilter.fromParameters(null, null, "Lab Server");
+    given(assetService.list(0, 25, filter))
+        .willReturn(new AssetService.AssetPage(List.of(), 0, 25, false));
+
+    mockMvc
+        .perform(
+            get("/api/v1/assets")
+                .queryParam("search", "  Lab Server  ")
+                .with(authentication(SentinelRole.ASSET_READ)))
+        .andExpect(status().isOk());
+
+    verify(assetService).list(0, 25, filter);
+  }
+
+  @Test
+  void treatsBlankSearchAsOmitted() throws Exception {
+    given(assetService.list(0, 25, AssetInventoryFilter.empty()))
+        .willReturn(new AssetService.AssetPage(List.of(), 0, 25, false));
+
+    mockMvc
+        .perform(
+            get("/api/v1/assets")
+                .queryParam("search", "   ")
+                .with(authentication(SentinelRole.ASSET_READ)))
+        .andExpect(status().isOk());
+
+    verify(assetService).list(0, 25, AssetInventoryFilter.empty());
+  }
+
+  @Test
+  void rejectsOversizedSearchWithoutEchoingSubmittedText() throws Exception {
+    String search = "x".repeat(AssetInventoryFilter.MAX_SEARCH_LENGTH + 1);
+
+    mockMvc
+        .perform(
+            get("/api/v1/assets")
+                .queryParam("search", search)
+                .with(authentication(SentinelRole.ASSET_READ)))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("INVALID_PARAMETER"))
+        .andExpect(jsonPath("$.detail").value("One or more asset filter values are invalid."));
+
+    verifyNoInteractions(assetService);
+  }
+
+  @Test
   void rejectsNonNumericPageWithTheStableParameterError() throws Exception {
     mockMvc
         .perform(

@@ -76,6 +76,10 @@ public class AssetRepository {
       conditions.add("status = ?");
       parameters.add(filter.status().name());
     }
+    if (filter.search() != null) {
+      conditions.add("POSITION(LOWER(?) IN LOWER(name)) > 0");
+      parameters.add(filter.search());
+    }
     return conditions.isEmpty() ? "" : " WHERE " + String.join(" AND ", conditions);
   }
 

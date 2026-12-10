@@ -38,9 +38,11 @@ public class AssetController {
       @RequestParam(defaultValue = "0") @Min(0) @Max(1000) int page,
       @RequestParam(defaultValue = "25") @Min(1) @Max(100) int size,
       @RequestParam(required = false) String assetType,
-      @RequestParam(required = false) String status) {
+      @RequestParam(required = false) String status,
+      @RequestParam(required = false) String search) {
     return AssetResponses.AssetPageView.from(
-        assetService.list(page, size, AssetInventoryFilter.fromParameters(assetType, status)));
+        assetService.list(
+            page, size, AssetInventoryFilter.fromParameters(assetType, status, search)));
   }
 
   @GetMapping("/{assetId}")
