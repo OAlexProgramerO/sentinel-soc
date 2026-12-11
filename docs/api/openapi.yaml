@@ -127,6 +127,42 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+  /assets/{assetId}/audit-history:
+    parameters:
+      - in: path
+        name: assetId
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Assets]
+      summary: Get a bounded asset audit history page
+      operationId: getAssetAuditHistory
+      description: |
+        Returns successful audit actions for an existing asset in chronological order by occurredAt ascending,
+        with the audit row ID used only as a stable tie-breaker. Each item exposes only its action and timestamp.
+        The exact totalElements includes all matching history rows before pagination. An existing asset with no
+        history returns an empty page; an unknown asset returns ASSET_NOT_FOUND.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: page
+          description: Zero-based page number.
+          schema: { type: integer, minimum: 0, maximum: 1000, default: 0 }
+        - in: query
+          name: size
+          description: Maximum number of audit entries returned in one page.
+          schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+      responses:
+        '200':
+          description: Chronological audit history page containing only action and occurrence time.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssetAuditHistoryPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /assets/{assetId}/deactivate:
     parameters:
       - in: path
@@ -340,6 +376,27 @@ components:
           format: int64
           minimum: 0
           description: Exact number of assets matching all supplied filters before pagination.
+        hasNext: { type: boolean }
+    AssetAuditEntry:
+      type: object
+      additionalProperties: false
+      required: [action, occurredAt]
+      properties:
+        action:
+          type: string
+          enum: [ASSET_REGISTERED, ASSET_UPDATED, ASSET_DEACTIVATED]
+        occurredAt: { type: string, format: date-time }
+    AssetAuditHistoryPage:
+      type: object
+      additionalProperties: false
+      required: [items, page, size, totalElements, hasNext]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AssetAuditEntry' }
+        page: { type: integer, minimum: 0, maximum: 1000 }
+        size: { type: integer, minimum: 1, maximum: 100 }
+        totalElements: { type: integer, format: int64, minimum: 0 }
         hasNext: { type: boolean }
     Problem:
       type: object
