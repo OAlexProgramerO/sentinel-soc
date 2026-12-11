@@ -75,6 +75,28 @@ class AssetControllerWebMvcTest {
   }
 
   @Test
+  void rejectsAnonymousAssetAuditHistoryReadBeforeCallingTheService() throws Exception {
+    mockMvc
+        .perform(get("/api/v1/assets/{assetId}/audit-history", UUID.randomUUID()))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+
+    verifyNoInteractions(assetService);
+  }
+
+  @Test
+  void rejectsUnprivilegedAssetAuditHistoryReadBeforeCallingTheService() throws Exception {
+    mockMvc
+        .perform(
+            get("/api/v1/assets/{assetId}/audit-history", UUID.randomUUID())
+                .with(authentication("ROLE_UNKNOWN")))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
+
+    verifyNoInteractions(assetService);
+  }
+
+  @Test
   void rejectsAnonymousFilteredAssetReadBeforeCallingTheService() throws Exception {
     mockMvc
         .perform(
