@@ -378,6 +378,74 @@ class FoundationPostgresIntegrationTest {
     assertThat(auditEntryRepository.countByAssetId(assetId)).isZero();
   }
 
+  @Test
+  void servesChronologicalAuditHistoryPagesThroughTheAuthorizedHttpApi() throws Exception {
+    ExternalSubject subject =
+        new ExternalSubject(
+            URI.create("https://identity.example.test"), "audit-history-http-reader");
+    UUID actorId = actorIdentityService.resolveActorId(subject);
+    var authentication =
+        UsernamePasswordAuthenticationToken.authenticated(
+            new SentinelPrincipal(actorId, subject),
+            null,
+            new SentinelRoleMapper()
+                .map(List.of(new SimpleGrantedAuthority(SentinelRole.ANALYST.authority()))));
+    var readActor = SecurityMockMvcRequestPostProcessors.authentication(authentication);
+    Instant now = Instant.parse("2026-12-11T12:00:00Z");
+    UUID assetId = UUID.randomUUID();
+    assetRepository.insert(
+        new Asset(
+            assetId,
+            "HTTP audit history fixture",
+            AssetType.SERVER,
+            null,
+            AssetStatus.ACTIVE,
+            now,
+            now));
+
+    UUID tiedLargerId = UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee2");
+    UUID tiedSmallerId = UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee1");
+    UUID laterId = UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee0");
+    Instant firstTime = Instant.parse("2026-12-11T12:01:00Z");
+    Instant secondTime = Instant.parse("2026-12-11T12:02:00Z");
+    insertAuditEntry(laterId, actorId, assetId, AssetAuditAction.ASSET_DEACTIVATED, secondTime);
+    insertAuditEntry(tiedLargerId, actorId, assetId, AssetAuditAction.ASSET_UPDATED, firstTime);
+    insertAuditEntry(tiedSmallerId, actorId, assetId, AssetAuditAction.ASSET_REGISTERED, firstTime);
+
+    mockMvc
+        .perform(
+            get("/api/v1/assets/{assetId}/audit-history", assetId)
+                .with(readActor)
+                .queryParam("page", "0")
+                .queryParam("size", "2"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.items.length()").value(2))
+        .andExpect(jsonPath("$.items[0].action").value("ASSET_REGISTERED"))
+        .andExpect(jsonPath("$.items[0].occurredAt").value("2026-12-11T12:01:00Z"))
+        .andExpect(jsonPath("$.items[0].actorId").doesNotExist())
+        .andExpect(jsonPath("$.items[0].id").doesNotExist())
+        .andExpect(jsonPath("$.items[0].targetId").doesNotExist())
+        .andExpect(jsonPath("$.items[0].outcome").doesNotExist())
+        .andExpect(jsonPath("$.items[1].action").value("ASSET_UPDATED"))
+        .andExpect(jsonPath("$.page").value(0))
+        .andExpect(jsonPath("$.size").value(2))
+        .andExpect(jsonPath("$.totalElements").value(3))
+        .andExpect(jsonPath("$.hasNext").value(true));
+
+    mockMvc
+        .perform(
+            get("/api/v1/assets/{assetId}/audit-history", assetId)
+                .with(readActor)
+                .queryParam("page", "1")
+                .queryParam("size", "2"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.items.length()").value(1))
+        .andExpect(jsonPath("$.items[0].action").value("ASSET_DEACTIVATED"))
+        .andExpect(jsonPath("$.items[0].occurredAt").value("2026-12-11T12:02:00Z"))
+        .andExpect(jsonPath("$.totalElements").value(3))
+        .andExpect(jsonPath("$.hasNext").value(false));
+  }
+
   private void insertAuditEntry(
       UUID entryId, UUID actorId, UUID assetId, AssetAuditAction action, Instant occurredAt) {
     jdbcTemplate.update(
