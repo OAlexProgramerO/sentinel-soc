@@ -44,6 +44,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -459,6 +460,54 @@ class FoundationPostgresIntegrationTest {
         action.name(),
         assetId,
         OffsetDateTime.ofInstant(occurredAt, ZoneOffset.UTC));
+  }
+
+  @Test
+  void returnsAssetNotFoundThroughThePostgresBackedHistoryEndpoint() throws Exception {
+    mockMvc
+        .perform(
+            get("/api/v1/assets/{assetId}/audit-history", UUID.randomUUID())
+                .with(authenticatedReader("audit-history-missing-reader")))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.code").value("ASSET_NOT_FOUND"))
+        .andExpect(jsonPath("$.detail").value("The requested asset does not exist."));
+  }
+
+  @Test
+  void returnsEmptyHistoryForAnExistingPostgresAssetWithoutAuditRows() throws Exception {
+    Instant now = Instant.now();
+    UUID assetId = UUID.randomUUID();
+    assetRepository.insert(
+        new Asset(
+            assetId,
+            "PostgreSQL empty history fixture",
+            AssetType.SERVER,
+            null,
+            AssetStatus.ACTIVE,
+            now,
+            now));
+
+    mockMvc
+        .perform(
+            get("/api/v1/assets/{assetId}/audit-history", assetId)
+                .with(authenticatedReader("audit-history-empty-reader")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.items").isEmpty())
+        .andExpect(jsonPath("$.totalElements").value(0))
+        .andExpect(jsonPath("$.hasNext").value(false));
+  }
+
+  private RequestPostProcessor authenticatedReader(String subjectValue) {
+    ExternalSubject subject =
+        new ExternalSubject(URI.create("https://identity.example.test"), subjectValue);
+    UUID actorId = actorIdentityService.resolveActorId(subject);
+    var authentication =
+        UsernamePasswordAuthenticationToken.authenticated(
+            new SentinelPrincipal(actorId, subject),
+            null,
+            new SentinelRoleMapper()
+                .map(List.of(new SimpleGrantedAuthority(SentinelRole.ANALYST.authority()))));
+    return SecurityMockMvcRequestPostProcessors.authentication(authentication);
   }
 
   @Test
