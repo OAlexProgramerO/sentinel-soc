@@ -1,5 +1,12 @@
 # Verification record
 
+## V0.2.3 baseline — 2026-12-11
+
+- Verified `C:\Github\sentinel-soc`, branch `main`, clean at `1b85900b679330c42a1ea2d3f26ed48944d4000f`, and `origin` at `https://github.com/OAlexProgramerO/sentinel-soc.git`; local `main` matched `origin/main` and tag `v0.2.2`.
+- Read the repository instructions, README and Spanish section, master prompt, relevant asset/security/API documents, backlog, roadmap, verification record, asset controller/service/repositories, security matcher, V2 audit migration, and existing service/MVC/PostgreSQL tests.
+- Baseline `mvnw.cmd clean verify` passed with Temurin JDK 21.0.11.10: 105 tests, 0 failures, 0 errors, and 12 PostgreSQL/Testcontainers tests skipped because local Docker is unavailable. Spotless and packaging passed. Ambient `JAVA_HOME` initially selected JDK 25 and was rejected by the Java 21 Enforcer; setting `JAVA_HOME` to the installed JDK 21 made the required verification pass.
+- The existing audit table stores action, target, opaque actor, outcome, and UTC timestamp; its foreign key retains referenced assets and its `(target_id, occurred_at DESC)` index supports the bounded chronological query by backward scan. The runtime role already has SELECT but cannot update/delete/truncate audit rows. No schema change or index addition is required.
+
 ## V0.2.2 baseline — 2026-12-10
 
 - Verified `C:\Github\sentinel-soc`, branch `main`, clean worktree, `origin` at `https://github.com/OAlexProgramerO/sentinel-soc.git`, and `origin/main` at V0.2.1 commit `5b7c3351ec0ebe693233f3051de89dbfbb940496` before changes.
@@ -16,7 +23,7 @@
 - Release-version commit `a67122a93105f16787ab374ace34802fa6d1830b` passed [GitHub Actions run 48652962606](https://github.com/OAlexProgramerO/sentinel-soc/actions/runs/48652962606). Hosted Maven verification ran 105 tests with 0 failures, errors, or skips, including all 12 PostgreSQL/Testcontainers integration tests, verified by the uploaded Surefire reports. Docker Compose validation and application/PostgreSQL startup passed; readiness/API checks ran and test reports were uploaded.
 - PyYAML parsed the OpenAPI 3.1 specification and CI workflow. Redocly validated the OpenAPI contract with 22 recommended-rule warnings and no errors. Sixteen Markdown relative links resolved; the README contains its complete English section followed by one synchronized `## Español` section. The English-language technical documentation scan found only policy references to the Spanish README section name, not Spanish prose.
 - A high-confidence secret-pattern review found no private key, cloud access key, or literal credential. Matches were limited to environment-variable references in the Maven wrapper and PostgreSQL role initialization script. This is a pattern review, not a full secret-scanner result. `git diff --check` passed. GitHub Actions reported non-blocking action deprecation notices.
-- The annotated `v0.2.2` tag and GitHub Release are pending at this record's preparation time.
+- The annotated [`v0.2.2` tag](https://github.com/OAlexProgramerO/sentinel-soc/tree/v0.2.2) points to `1b85900b679330c42a1ea2d3f26ed48944d4000f`; the [GitHub Release](https://github.com/OAlexProgramerO/sentinel-soc/releases/tag/v0.2.2) was published on 2026-12-10.
 
 ## V0.2.1 asset registry hardening — 2026-12-09
 

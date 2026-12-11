@@ -2,6 +2,10 @@
 
 All notable changes are documented here. The project follows Semantic Versioning principles; milestones before 1.0.0 are not stable production releases.
 
+## [0.2.3] - Unreleased
+
+Asset audit history for individual assets is under development.
+
 ## [0.2.2] - 2026-12-10
 
 Asset inventory query and filtering release.
