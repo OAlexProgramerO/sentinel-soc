@@ -50,6 +50,15 @@ public class AssetController {
     return AssetResponses.AssetView.from(assetService.get(assetId));
   }
 
+  @GetMapping("/{assetId}/audit-history")
+  public AssetResponses.AssetAuditHistoryPageView getAuditHistory(
+      @PathVariable UUID assetId,
+      @RequestParam(defaultValue = "0") @Min(0) @Max(1000) int page,
+      @RequestParam(defaultValue = "25") @Min(1) @Max(100) int size) {
+    return AssetResponses.AssetAuditHistoryPageView.from(
+        assetService.getAuditHistory(assetId, page, size));
+  }
+
   @PostMapping
   public ResponseEntity<AssetResponses.AssetView> register(
       @Valid @RequestBody AssetRequests.Register request, Authentication authentication) {

@@ -2,6 +2,8 @@ package io.sentinel.soc.asset.api;
 
 import io.sentinel.soc.asset.application.AssetService;
 import io.sentinel.soc.asset.domain.Asset;
+import io.sentinel.soc.asset.domain.AssetAuditAction;
+import io.sentinel.soc.asset.domain.AssetAuditEntry;
 import io.sentinel.soc.asset.domain.AssetStatus;
 import io.sentinel.soc.asset.domain.AssetType;
 import java.time.Instant;
@@ -37,6 +39,24 @@ public final class AssetResponses {
     static AssetPageView from(AssetService.AssetPage page) {
       return new AssetPageView(
           page.items().stream().map(AssetView::from).toList(),
+          page.page(),
+          page.size(),
+          page.totalElements(),
+          page.hasNext());
+    }
+  }
+
+  public record AuditEntryView(AssetAuditAction action, Instant occurredAt) {
+    static AuditEntryView from(AssetAuditEntry entry) {
+      return new AuditEntryView(entry.action(), entry.occurredAt());
+    }
+  }
+
+  public record AssetAuditHistoryPageView(
+      List<AuditEntryView> items, int page, int size, long totalElements, boolean hasNext) {
+    static AssetAuditHistoryPageView from(AssetService.AssetAuditPage page) {
+      return new AssetAuditHistoryPageView(
+          page.items().stream().map(AuditEntryView::from).toList(),
           page.page(),
           page.size(),
           page.totalElements(),

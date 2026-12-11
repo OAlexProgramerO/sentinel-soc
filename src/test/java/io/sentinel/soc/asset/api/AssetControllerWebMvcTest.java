@@ -12,6 +12,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import io.sentinel.soc.asset.application.AssetInventoryFilter;
 import io.sentinel.soc.asset.application.AssetService;
 import io.sentinel.soc.asset.domain.Asset;
+import io.sentinel.soc.asset.domain.AssetAuditAction;
+import io.sentinel.soc.asset.domain.AssetAuditEntry;
 import io.sentinel.soc.asset.domain.AssetNotFoundException;
 import io.sentinel.soc.asset.domain.AssetStateConflictException;
 import io.sentinel.soc.asset.domain.AssetStatus;
@@ -111,6 +113,35 @@ class AssetControllerWebMvcTest {
         .andExpect(jsonPath("$.name").value("Test server"))
         .andExpect(jsonPath("$.assetType").value("SERVER"))
         .andExpect(jsonPath("$.status").value("ACTIVE"));
+  }
+
+  @Test
+  void returnsSafePagedAuditHistoryForAnAuthorizedAssetReader() throws Exception {
+    UUID assetId = UUID.randomUUID();
+    Instant occurredAt = Instant.parse("2026-12-11T12:00:00Z");
+    given(assetService.getAuditHistory(assetId, 0, 25))
+        .willReturn(
+            new AssetService.AssetAuditPage(
+                List.of(new AssetAuditEntry(AssetAuditAction.ASSET_UPDATED, occurredAt)),
+                0,
+                25,
+                3,
+                true));
+
+    mockMvc
+        .perform(
+            get("/api/v1/assets/{assetId}/audit-history", assetId)
+                .with(authentication(SentinelRole.ASSET_READ)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.items[0].action").value("ASSET_UPDATED"))
+        .andExpect(jsonPath("$.items[0].occurredAt").value("2026-12-11T12:00:00Z"))
+        .andExpect(jsonPath("$.items[0].actorId").doesNotExist())
+        .andExpect(jsonPath("$.items[0].id").doesNotExist())
+        .andExpect(jsonPath("$.items[0].outcome").doesNotExist())
+        .andExpect(jsonPath("$.page").value(0))
+        .andExpect(jsonPath("$.size").value(25))
+        .andExpect(jsonPath("$.totalElements").value(3))
+        .andExpect(jsonPath("$.hasNext").value(true));
   }
 
   @Test
