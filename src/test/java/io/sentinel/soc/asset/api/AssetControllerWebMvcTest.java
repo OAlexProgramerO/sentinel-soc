@@ -145,6 +145,41 @@ class AssetControllerWebMvcTest {
   }
 
   @Test
+  void acceptsTheDocumentedAuditHistoryPageAndSizeMaximums() throws Exception {
+    UUID assetId = UUID.randomUUID();
+    given(assetService.getAuditHistory(assetId, 1000, 100))
+        .willReturn(new AssetService.AssetAuditPage(List.of(), 1000, 100, 0, false));
+
+    mockMvc
+        .perform(
+            get("/api/v1/assets/{assetId}/audit-history", assetId)
+                .queryParam("page", "1000")
+                .queryParam("size", "100")
+                .with(authentication(SentinelRole.ASSET_READ)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.page").value(1000))
+        .andExpect(jsonPath("$.size").value(100));
+
+    verify(assetService).getAuditHistory(assetId, 1000, 100);
+  }
+
+  @ParameterizedTest
+  @CsvSource({"-1,25", "1001,25", "0,0", "0,101"})
+  void rejectsAuditHistoryPaginationOutsideSupportedBounds(String page, String size)
+      throws Exception {
+    mockMvc
+        .perform(
+            get("/api/v1/assets/{assetId}/audit-history", UUID.randomUUID())
+                .queryParam("page", page)
+                .queryParam("size", size)
+                .with(authentication(SentinelRole.ASSET_READ)))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+
+    verifyNoInteractions(assetService);
+  }
+
+  @Test
   void returnsAnEmptyPageWithoutInventingResults() throws Exception {
     given(assetService.list(0, 25, AssetInventoryFilter.empty()))
         .willReturn(new AssetService.AssetPage(List.of(), 0, 25, 0, false));
