@@ -11,10 +11,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import io.sentinel.soc.asset.application.AssetService;
 import io.sentinel.soc.asset.domain.Asset;
+import io.sentinel.soc.asset.domain.AssetAuditAction;
+import io.sentinel.soc.asset.domain.AssetAuditEntry;
 import io.sentinel.soc.asset.domain.AssetStateConflictException;
 import io.sentinel.soc.asset.domain.AssetStatus;
 import io.sentinel.soc.asset.domain.AssetType;
 import io.sentinel.soc.asset.infrastructure.AssetRepository;
+import io.sentinel.soc.asset.infrastructure.AuditEntryRepository;
 import io.sentinel.soc.identity.application.ActorIdentityService;
 import io.sentinel.soc.shared.security.ExternalSubject;
 import io.sentinel.soc.shared.security.SentinelPrincipal;
@@ -22,6 +25,8 @@ import io.sentinel.soc.shared.security.SentinelRole;
 import io.sentinel.soc.shared.security.SentinelRoleMapper;
 import java.net.URI;
 import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import org.flywaydb.core.Flyway;
@@ -64,6 +69,8 @@ class FoundationPostgresIntegrationTest {
   @Autowired private AssetService assetService;
 
   @Autowired private AssetRepository assetRepository;
+
+  @Autowired private AuditEntryRepository auditEntryRepository;
 
   @DynamicPropertySource
   static void configureDatabase(DynamicPropertyRegistry registry) {
@@ -323,6 +330,67 @@ class FoundationPostgresIntegrationTest {
                 registered.id(),
                 actorId))
         .isEqualTo(3L);
+  }
+
+  @Test
+  void queriesSafeAssetAuditProjectionInChronologicalOrderWithStableTies() {
+    UUID actorId =
+        actorIdentityService.resolveActorId(
+            new ExternalSubject(URI.create("https://identity.example.test"), "audit-query-actor"));
+    Instant assetTime = Instant.parse("2026-12-11T12:00:00Z");
+    UUID assetId = UUID.randomUUID();
+    assetRepository.insert(
+        new Asset(
+            assetId,
+            "Audit history fixture",
+            AssetType.SERVER,
+            null,
+            AssetStatus.ACTIVE,
+            assetTime,
+            assetTime));
+
+    UUID laterId = UUID.fromString("ffffffff-ffff-ffff-ffff-fffffffffff0");
+    UUID tiedLargerId = UUID.fromString("ffffffff-ffff-ffff-ffff-fffffffffff2");
+    UUID tiedSmallerId = UUID.fromString("ffffffff-ffff-ffff-ffff-fffffffffff1");
+    Instant earlier = Instant.parse("2026-12-11T12:01:00Z");
+    Instant later = Instant.parse("2026-12-11T12:02:00Z");
+    insertAuditEntry(laterId, actorId, assetId, AssetAuditAction.ASSET_DEACTIVATED, later);
+    insertAuditEntry(tiedLargerId, actorId, assetId, AssetAuditAction.ASSET_UPDATED, earlier);
+    insertAuditEntry(tiedSmallerId, actorId, assetId, AssetAuditAction.ASSET_REGISTERED, earlier);
+
+    List<AssetAuditEntry> page = auditEntryRepository.findPageByAssetId(assetId, 2, 0);
+
+    assertThat(page)
+        .containsExactly(
+            new AssetAuditEntry(AssetAuditAction.ASSET_REGISTERED, earlier),
+            new AssetAuditEntry(AssetAuditAction.ASSET_UPDATED, earlier));
+    assertThat(auditEntryRepository.countByAssetId(assetId)).isEqualTo(3);
+  }
+
+  @Test
+  void returnsEmptyPageAndZeroCountForAssetWithoutAuditEntries() {
+    Instant now = Instant.parse("2026-12-11T12:00:00Z");
+    UUID assetId = UUID.randomUUID();
+    assetRepository.insert(
+        new Asset(
+            assetId, "Empty audit fixture", AssetType.SERVER, null, AssetStatus.ACTIVE, now, now));
+    assertThat(auditEntryRepository.findPageByAssetId(assetId, 10, 0)).isEmpty();
+    assertThat(auditEntryRepository.countByAssetId(assetId)).isZero();
+  }
+
+  private void insertAuditEntry(
+      UUID entryId, UUID actorId, UUID assetId, AssetAuditAction action, Instant occurredAt) {
+    jdbcTemplate.update(
+        """
+        INSERT INTO sentinel.audit_entries
+            (id, actor_id, action, target_type, target_id, outcome, occurred_at)
+        VALUES (?, ?, ?, 'ASSET', ?, 'SUCCESS', ?)
+        """,
+        entryId,
+        actorId,
+        action.name(),
+        assetId,
+        OffsetDateTime.ofInstant(occurredAt, ZoneOffset.UTC));
   }
 
   @Test
