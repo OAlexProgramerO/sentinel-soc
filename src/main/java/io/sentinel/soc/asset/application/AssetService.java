@@ -2,6 +2,7 @@ package io.sentinel.soc.asset.application;
 
 import io.sentinel.soc.asset.domain.Asset;
 import io.sentinel.soc.asset.domain.AssetAuditAction;
+import io.sentinel.soc.asset.domain.AssetAuditEntry;
 import io.sentinel.soc.asset.domain.AssetNotFoundException;
 import io.sentinel.soc.asset.domain.AssetPageRequestException;
 import io.sentinel.soc.asset.domain.AssetStateConflictException;
@@ -60,6 +61,17 @@ public class AssetService {
     return new AssetPage(items, page, size, totalElements, hasNext);
   }
 
+  @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+  public AssetAuditPage getAuditHistory(UUID assetId, int page, int size) {
+    validatePage(page, size);
+    get(assetId);
+    long offset = (long) page * size;
+    List<AssetAuditEntry> items = auditEntryRepository.findPageByAssetId(assetId, size, offset);
+    long totalElements = auditEntryRepository.countByAssetId(assetId);
+    boolean hasNext = offset + items.size() < totalElements;
+    return new AssetAuditPage(items, page, size, totalElements, hasNext);
+  }
+
   @Transactional
   public Asset update(UUID assetId, String name, AssetType type, String description, UUID actorId) {
     Asset current = get(assetId);
@@ -104,6 +116,13 @@ public class AssetService {
   public record AssetPage(
       List<Asset> items, int page, int size, long totalElements, boolean hasNext) {
     public AssetPage {
+      items = List.copyOf(items);
+    }
+  }
+
+  public record AssetAuditPage(
+      List<AssetAuditEntry> items, int page, int size, long totalElements, boolean hasNext) {
+    public AssetAuditPage {
       items = List.copyOf(items);
     }
   }

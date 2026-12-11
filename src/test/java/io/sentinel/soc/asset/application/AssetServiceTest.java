@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 
 import io.sentinel.soc.asset.domain.Asset;
 import io.sentinel.soc.asset.domain.AssetAuditAction;
+import io.sentinel.soc.asset.domain.AssetAuditEntry;
 import io.sentinel.soc.asset.domain.AssetNotFoundException;
 import io.sentinel.soc.asset.domain.AssetPageRequestException;
 import io.sentinel.soc.asset.domain.AssetStateConflictException;
@@ -78,6 +79,56 @@ class AssetServiceTest {
     assertThat(page.hasNext()).isFalse();
     verify(assetRepository).findPage(2, 0, filter);
     verify(assetRepository).count(filter);
+  }
+
+  @Test
+  void returnsBoundedAssetAuditHistoryAndExactTotal() {
+    UUID assetId = UUID.randomUUID();
+    Asset existingAsset = asset(AssetStatus.ACTIVE);
+    Instant occurredAt = Instant.parse("2026-12-11T12:00:00Z");
+    List<AssetAuditEntry> entries =
+        List.of(new AssetAuditEntry(AssetAuditAction.ASSET_REGISTERED, occurredAt));
+    given(assetRepository.findById(assetId)).willReturn(Optional.of(existingAsset));
+    given(auditEntryRepository.findPageByAssetId(assetId, 2, 4)).willReturn(entries);
+    given(auditEntryRepository.countByAssetId(assetId)).willReturn(7L);
+
+    AssetService.AssetAuditPage page = assetService.getAuditHistory(assetId, 2, 2);
+
+    assertThat(page.items()).containsExactlyElementsOf(entries);
+    assertThat(page.page()).isEqualTo(2);
+    assertThat(page.size()).isEqualTo(2);
+    assertThat(page.totalElements()).isEqualTo(7);
+    assertThat(page.hasNext()).isTrue();
+    verify(assetRepository).findById(assetId);
+    verify(auditEntryRepository).findPageByAssetId(assetId, 2, 4);
+    verify(auditEntryRepository).countByAssetId(assetId);
+  }
+
+  @Test
+  void rejectsAuditHistoryForMissingAssetBeforeQueryingAuditEntries() {
+    UUID assetId = UUID.randomUUID();
+    given(assetRepository.findById(assetId)).willReturn(Optional.empty());
+
+    assertThatThrownBy(() -> assetService.getAuditHistory(assetId, 0, 25))
+        .isInstanceOf(AssetNotFoundException.class);
+
+    verifyNoInteractions(auditEntryRepository);
+  }
+
+  @Test
+  void rejectsAuditHistoryPaginationOutsideTheInventoryBounds() {
+    UUID assetId = UUID.randomUUID();
+
+    assertThatThrownBy(() -> assetService.getAuditHistory(assetId, -1, 25))
+        .isInstanceOf(AssetPageRequestException.class);
+    assertThatThrownBy(() -> assetService.getAuditHistory(assetId, 1001, 25))
+        .isInstanceOf(AssetPageRequestException.class);
+    assertThatThrownBy(() -> assetService.getAuditHistory(assetId, 0, 0))
+        .isInstanceOf(AssetPageRequestException.class);
+    assertThatThrownBy(() -> assetService.getAuditHistory(assetId, 0, 101))
+        .isInstanceOf(AssetPageRequestException.class);
+
+    verifyNoInteractions(assetRepository, auditEntryRepository);
   }
 
   @Test
