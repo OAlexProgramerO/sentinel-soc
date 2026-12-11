@@ -185,6 +185,37 @@ class AssetControllerWebMvcTest {
     verify(assetService).getAuditHistory(assetId, 1000, 100);
   }
 
+  @Test
+  void returnsAnEmptyAuditHistoryForAnExistingAssetWithoutRecords() throws Exception {
+    UUID assetId = UUID.randomUUID();
+    given(assetService.getAuditHistory(assetId, 0, 25))
+        .willReturn(new AssetService.AssetAuditPage(List.of(), 0, 25, 0, false));
+
+    mockMvc
+        .perform(
+            get("/api/v1/assets/{assetId}/audit-history", assetId)
+                .with(authentication(SentinelRole.ASSET_READ)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.items").isEmpty())
+        .andExpect(jsonPath("$.totalElements").value(0))
+        .andExpect(jsonPath("$.hasNext").value(false));
+  }
+
+  @Test
+  void returnsSafeNotFoundForAuditHistoryOfMissingAsset() throws Exception {
+    UUID assetId = UUID.randomUUID();
+    given(assetService.getAuditHistory(assetId, 0, 25))
+        .willThrow(new AssetNotFoundException(assetId));
+
+    mockMvc
+        .perform(
+            get("/api/v1/assets/{assetId}/audit-history", assetId)
+                .with(authentication(SentinelRole.ASSET_READ)))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.code").value("ASSET_NOT_FOUND"))
+        .andExpect(jsonPath("$.detail").value("The requested asset does not exist."));
+  }
+
   @ParameterizedTest
   @CsvSource({"-1,25", "1001,25", "0,0", "0,101"})
   void rejectsAuditHistoryPaginationOutsideSupportedBounds(String page, String size)
