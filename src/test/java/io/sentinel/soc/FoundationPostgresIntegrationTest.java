@@ -637,6 +637,7 @@ class FoundationPostgresIntegrationTest {
     mockMvc
         .perform(get("/v3/api-docs"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.paths['/api/v1/info']").exists());
+        .andExpect(jsonPath("$.paths['/api/v1/info']").exists())
+        .andExpect(jsonPath("$.paths['/api/v1/assets/{assetId}/audit-history']").exists());
   }
 }
