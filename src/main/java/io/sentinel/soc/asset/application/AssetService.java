@@ -63,11 +63,18 @@ public class AssetService {
 
   @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
   public AssetAuditPage getAuditHistory(UUID assetId, int page, int size) {
+    return getAuditHistory(assetId, page, size, AssetAuditHistoryFilter.empty());
+  }
+
+  @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+  public AssetAuditPage getAuditHistory(
+      UUID assetId, int page, int size, AssetAuditHistoryFilter filter) {
     validatePage(page, size);
     get(assetId);
     long offset = (long) page * size;
-    List<AssetAuditEntry> items = auditEntryRepository.findPageByAssetId(assetId, size, offset);
-    long totalElements = auditEntryRepository.countByAssetId(assetId);
+    List<AssetAuditEntry> items =
+        auditEntryRepository.findPageByAssetId(assetId, size, offset, filter);
+    long totalElements = auditEntryRepository.countByAssetId(assetId, filter);
     boolean hasNext = offset + items.size() < totalElements;
     return new AssetAuditPage(items, page, size, totalElements, hasNext);
   }

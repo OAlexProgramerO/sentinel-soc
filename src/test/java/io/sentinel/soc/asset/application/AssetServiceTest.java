@@ -89,8 +89,10 @@ class AssetServiceTest {
     List<AssetAuditEntry> entries =
         List.of(new AssetAuditEntry(AssetAuditAction.ASSET_REGISTERED, occurredAt));
     given(assetRepository.findById(assetId)).willReturn(Optional.of(existingAsset));
-    given(auditEntryRepository.findPageByAssetId(assetId, 2, 4)).willReturn(entries);
-    given(auditEntryRepository.countByAssetId(assetId)).willReturn(7L);
+    given(auditEntryRepository.findPageByAssetId(assetId, 2, 4, AssetAuditHistoryFilter.empty()))
+        .willReturn(entries);
+    given(auditEntryRepository.countByAssetId(assetId, AssetAuditHistoryFilter.empty()))
+        .willReturn(7L);
 
     AssetService.AssetAuditPage page = assetService.getAuditHistory(assetId, 2, 2);
 
@@ -100,8 +102,31 @@ class AssetServiceTest {
     assertThat(page.totalElements()).isEqualTo(7);
     assertThat(page.hasNext()).isTrue();
     verify(assetRepository).findById(assetId);
-    verify(auditEntryRepository).findPageByAssetId(assetId, 2, 4);
-    verify(auditEntryRepository).countByAssetId(assetId);
+    verify(auditEntryRepository).findPageByAssetId(assetId, 2, 4, AssetAuditHistoryFilter.empty());
+    verify(auditEntryRepository).countByAssetId(assetId, AssetAuditHistoryFilter.empty());
+  }
+
+  @Test
+  void appliesTheSameAuditHistoryFiltersToThePageAndExactTotal() {
+    UUID assetId = UUID.randomUUID();
+    AssetAuditHistoryFilter filter =
+        AssetAuditHistoryFilter.fromParameters(
+            "ASSET_UPDATED", "2026-12-11T00:00:00Z", "2026-12-11T23:59:59Z");
+    Asset existingAsset = asset(AssetStatus.ACTIVE);
+    Instant occurredAt = Instant.parse("2026-12-11T12:00:00Z");
+    List<AssetAuditEntry> entries =
+        List.of(new AssetAuditEntry(AssetAuditAction.ASSET_UPDATED, occurredAt));
+    given(assetRepository.findById(assetId)).willReturn(Optional.of(existingAsset));
+    given(auditEntryRepository.findPageByAssetId(assetId, 2, 0, filter)).willReturn(entries);
+    given(auditEntryRepository.countByAssetId(assetId, filter)).willReturn(1L);
+
+    AssetService.AssetAuditPage page = assetService.getAuditHistory(assetId, 0, 2, filter);
+
+    assertThat(page.items()).containsExactlyElementsOf(entries);
+    assertThat(page.totalElements()).isEqualTo(1);
+    assertThat(page.hasNext()).isFalse();
+    verify(auditEntryRepository).findPageByAssetId(assetId, 2, 0, filter);
+    verify(auditEntryRepository).countByAssetId(assetId, filter);
   }
 
   @Test
