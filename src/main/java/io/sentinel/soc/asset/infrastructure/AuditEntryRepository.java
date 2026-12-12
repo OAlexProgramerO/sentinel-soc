@@ -2,10 +2,12 @@ package io.sentinel.soc.asset.infrastructure;
 
 import io.sentinel.soc.asset.domain.AssetAuditAction;
 import io.sentinel.soc.asset.domain.AssetAuditEntry;
+import io.sentinel.soc.asset.application.AssetAuditHistoryFilter;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -39,18 +41,21 @@ public class AuditEntryRepository {
   }
 
   public List<AssetAuditEntry> findPageByAssetId(UUID assetId, int limit, long offset) {
+    return findPageByAssetId(assetId, limit, offset, AssetAuditHistoryFilter.empty());
+  }
+
+  public List<AssetAuditEntry> findPageByAssetId(
+      UUID assetId, int limit, long offset, AssetAuditHistoryFilter filter) {
+    List<Object> parameters = new ArrayList<>();
+    String whereClause = historyWhereClause(assetId, filter, parameters);
+    parameters.add(limit);
+    parameters.add(offset);
     return jdbcTemplate.query(
-        """
-        SELECT action, occurred_at
-        FROM sentinel.audit_entries
-        WHERE target_type = 'ASSET' AND target_id = ?
-        ORDER BY occurred_at ASC, id ASC
-        LIMIT ? OFFSET ?
-        """,
+        "SELECT action, occurred_at FROM sentinel.audit_entries"
+            + whereClause
+            + " ORDER BY occurred_at ASC, id ASC LIMIT ? OFFSET ?",
         ASSET_AUDIT_ENTRY_ROW_MAPPER,
-        assetId,
-        limit,
-        offset);
+        parameters.toArray());
   }
 
   public long countByAssetId(UUID assetId) {
@@ -71,5 +76,26 @@ public class AuditEntryRepository {
     return new AssetAuditEntry(
         AssetAuditAction.valueOf(resultSet.getString("action")),
         resultSet.getTimestamp("occurred_at").toInstant());
+  }
+
+  private static String historyWhereClause(
+      UUID assetId, AssetAuditHistoryFilter filter, List<Object> parameters) {
+    List<String> conditions = new ArrayList<>();
+    conditions.add("target_type = 'ASSET'");
+    conditions.add("target_id = ?");
+    parameters.add(assetId);
+    if (filter.eventType() != null) {
+      conditions.add("action = ?");
+      parameters.add(filter.eventType().name());
+    }
+    if (filter.from() != null) {
+      conditions.add("occurred_at >= ?");
+      parameters.add(filter.from().atOffset(ZoneOffset.UTC));
+    }
+    if (filter.to() != null) {
+      conditions.add("occurred_at <= ?");
+      parameters.add(filter.to().atOffset(ZoneOffset.UTC));
+    }
+    return " WHERE " + String.join(" AND ", conditions);
   }
 }
