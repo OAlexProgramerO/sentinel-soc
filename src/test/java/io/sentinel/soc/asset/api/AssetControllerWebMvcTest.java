@@ -192,6 +192,34 @@ class AssetControllerWebMvcTest {
     verify(assetService).getAuditHistory(assetId, 1, 10, filter);
   }
 
+  @ParameterizedTest
+  @CsvSource({
+    "UNKNOWN,,",
+    "ASSET_REGISTERED,not-a-date,",
+    "ASSET_UPDATED,2026-12-12T18:00:00Z,2026-12-12T17:00:00Z"
+  })
+  void rejectsUnsupportedEventTypesMalformedTimesAndReversedRanges(
+      String eventType, String from, String to) throws Exception {
+    var request = get("/api/v1/assets/{assetId}/audit-history", UUID.randomUUID());
+    if (eventType != null) {
+      request.queryParam("eventType", eventType);
+    }
+    if (from != null) {
+      request.queryParam("from", from);
+    }
+    if (to != null) {
+      request.queryParam("to", to);
+    }
+
+    mockMvc
+        .perform(request.with(authentication(SentinelRole.ASSET_READ)))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("INVALID_PARAMETER"))
+        .andExpect(jsonPath("$.requestId").exists());
+
+    verifyNoInteractions(assetService);
+  }
+
   @Test
   void acceptsTheDocumentedAuditHistoryPageAndSizeMaximums() throws Exception {
     UUID assetId = UUID.randomUUID();

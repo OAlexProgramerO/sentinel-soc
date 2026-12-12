@@ -1,5 +1,6 @@
 package io.sentinel.soc.shared.web;
 
+import io.sentinel.soc.asset.application.AssetAuditHistoryFilterException;
 import io.sentinel.soc.asset.application.AssetInventoryFilterException;
 import io.sentinel.soc.asset.domain.AssetNotFoundException;
 import io.sentinel.soc.asset.domain.AssetPageRequestException;
@@ -86,9 +87,9 @@ public class GlobalExceptionHandler {
         List.of());
   }
 
-  @ExceptionHandler(AssetInventoryFilterException.class)
+  @ExceptionHandler({AssetInventoryFilterException.class, AssetAuditHistoryFilterException.class})
   public ResponseEntity<ProblemDetail> handleInvalidAssetFilter(
-      AssetInventoryFilterException exception, HttpServletRequest request) {
+      RuntimeException exception, HttpServletRequest request) {
     return response(
         HttpStatus.BAD_REQUEST,
         "Invalid asset filter",
