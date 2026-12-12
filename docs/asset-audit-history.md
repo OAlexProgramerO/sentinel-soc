@@ -27,4 +27,4 @@ Audit rows are append-only for the runtime database role. History reads reuse th
 
 ## Verification
 
-Focused unit, API, and PostgreSQL integration tests cover supported/unsupported event types, offset normalization, malformed and reversed ranges, inclusive boundaries, combined filtering, page bounds, ordering, exact totals, empty and missing assets, safe response fields, and authorization. OpenAPI documents the same filter semantics. The root README will describe the released capability after final verification.
+Focused unit, API, and PostgreSQL integration tests cover supported/unsupported event types, offset normalization, malformed and reversed ranges, inclusive boundaries, combined filtering, page bounds, ordering, exact totals, empty and missing assets, safe response fields, and authorization. OpenAPI documents the same filter semantics. Java 21 local verification passed with Docker-dependent tests skipped; hosted verification passed all tests including PostgreSQL integration. See the [verification record](verification-record.md).

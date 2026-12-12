@@ -2,21 +2,21 @@
 
 All notable changes are documented here. The project follows Semantic Versioning principles; milestones before 1.0.0 are not stable production releases.
 
-## [0.2.4] - Unreleased
+## [0.2.4] - 2026-12-12
 
-Asset audit history filtering release candidate.
+Asset audit history filtering release.
 
 ### Added
 
 - Added optional exact `eventType` filtering to the per-asset audit history endpoint.
 - Added inclusive `from` and `to` ISO-8601 offset date-time filters; all supplied filters combine before pagination.
 - Added safe validation for unsupported event types, malformed or unzoned timestamps, and reversed ranges while preserving exact filtered totals, bounded pagination, and chronological ordering.
-- Released the read-only per-asset history response with only the audit action and occurrence timestamp.
+- Retained the read-only per-asset history response with only the audit action and occurrence timestamp.
 - Documented the filters in the endpoint contract and OpenAPI specification.
 
 ### Validation
 
-- Local Java 21 verification passed; hosted verification of the final `0.2.4` artifact is pending. See [the verification record](docs/verification-record.md).
+- Required Java 21 verification and hosted GitHub Actions passed for `0.2.4`. See [the verification record](docs/verification-record.md).
 
 ## [0.2.2] - 2026-12-10
 
