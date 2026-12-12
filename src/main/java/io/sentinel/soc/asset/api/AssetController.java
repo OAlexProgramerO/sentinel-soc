@@ -1,5 +1,6 @@
 package io.sentinel.soc.asset.api;
 
+import io.sentinel.soc.asset.application.AssetAuditHistoryFilter;
 import io.sentinel.soc.asset.application.AssetInventoryFilter;
 import io.sentinel.soc.asset.application.AssetService;
 import io.sentinel.soc.shared.security.AuthenticatedActorResolver;
@@ -54,9 +55,13 @@ public class AssetController {
   public AssetResponses.AssetAuditHistoryPageView getAuditHistory(
       @PathVariable UUID assetId,
       @RequestParam(defaultValue = "0") @Min(0) @Max(1000) int page,
-      @RequestParam(defaultValue = "25") @Min(1) @Max(100) int size) {
+      @RequestParam(defaultValue = "25") @Min(1) @Max(100) int size,
+      @RequestParam(required = false) String eventType,
+      @RequestParam(required = false) String from,
+      @RequestParam(required = false) String to) {
     return AssetResponses.AssetAuditHistoryPageView.from(
-        assetService.getAuditHistory(assetId, page, size));
+        assetService.getAuditHistory(
+            assetId, page, size, AssetAuditHistoryFilter.fromParameters(eventType, from, to)));
   }
 
   @PostMapping

@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import io.sentinel.soc.asset.application.AssetAuditHistoryFilter;
 import io.sentinel.soc.asset.application.AssetInventoryFilter;
 import io.sentinel.soc.asset.application.AssetService;
 import io.sentinel.soc.asset.domain.Asset;
@@ -141,7 +142,7 @@ class AssetControllerWebMvcTest {
   void returnsSafePagedAuditHistoryForAnAuthorizedAssetReader() throws Exception {
     UUID assetId = UUID.randomUUID();
     Instant occurredAt = Instant.parse("2026-12-11T12:00:00Z");
-    given(assetService.getAuditHistory(assetId, 0, 25))
+    given(assetService.getAuditHistory(assetId, 0, 25, AssetAuditHistoryFilter.empty()))
         .willReturn(
             new AssetService.AssetAuditPage(
                 List.of(new AssetAuditEntry(AssetAuditAction.ASSET_UPDATED, occurredAt)),
@@ -167,9 +168,34 @@ class AssetControllerWebMvcTest {
   }
 
   @Test
+  void forwardsCombinedAuditHistoryFiltersToTheService() throws Exception {
+    UUID assetId = UUID.randomUUID();
+    AssetAuditHistoryFilter filter =
+        AssetAuditHistoryFilter.fromParameters(
+            "ASSET_UPDATED", "2026-12-11T12:00:00-05:00", "2026-12-11T18:00:00Z");
+    given(assetService.getAuditHistory(assetId, 1, 10, filter))
+        .willReturn(new AssetService.AssetAuditPage(List.of(), 1, 10, 0, false));
+
+    mockMvc
+        .perform(
+            get("/api/v1/assets/{assetId}/audit-history", assetId)
+                .queryParam("eventType", "ASSET_UPDATED")
+                .queryParam("from", "2026-12-11T12:00:00-05:00")
+                .queryParam("to", "2026-12-11T18:00:00Z")
+                .queryParam("page", "1")
+                .queryParam("size", "10")
+                .with(authentication(SentinelRole.ASSET_READ)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.page").value(1))
+        .andExpect(jsonPath("$.size").value(10));
+
+    verify(assetService).getAuditHistory(assetId, 1, 10, filter);
+  }
+
+  @Test
   void acceptsTheDocumentedAuditHistoryPageAndSizeMaximums() throws Exception {
     UUID assetId = UUID.randomUUID();
-    given(assetService.getAuditHistory(assetId, 1000, 100))
+    given(assetService.getAuditHistory(assetId, 1000, 100, AssetAuditHistoryFilter.empty()))
         .willReturn(new AssetService.AssetAuditPage(List.of(), 1000, 100, 0, false));
 
     mockMvc
@@ -182,13 +208,13 @@ class AssetControllerWebMvcTest {
         .andExpect(jsonPath("$.page").value(1000))
         .andExpect(jsonPath("$.size").value(100));
 
-    verify(assetService).getAuditHistory(assetId, 1000, 100);
+    verify(assetService).getAuditHistory(assetId, 1000, 100, AssetAuditHistoryFilter.empty());
   }
 
   @Test
   void returnsAnEmptyAuditHistoryForAnExistingAssetWithoutRecords() throws Exception {
     UUID assetId = UUID.randomUUID();
-    given(assetService.getAuditHistory(assetId, 0, 25))
+    given(assetService.getAuditHistory(assetId, 0, 25, AssetAuditHistoryFilter.empty()))
         .willReturn(new AssetService.AssetAuditPage(List.of(), 0, 25, 0, false));
 
     mockMvc
@@ -204,7 +230,7 @@ class AssetControllerWebMvcTest {
   @Test
   void returnsSafeNotFoundForAuditHistoryOfMissingAsset() throws Exception {
     UUID assetId = UUID.randomUUID();
-    given(assetService.getAuditHistory(assetId, 0, 25))
+    given(assetService.getAuditHistory(assetId, 0, 25, AssetAuditHistoryFilter.empty()))
         .willThrow(new AssetNotFoundException(assetId));
 
     mockMvc
