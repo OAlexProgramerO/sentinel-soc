@@ -140,8 +140,10 @@ paths:
       description: |
         Returns successful audit actions for an existing asset in chronological order by occurredAt ascending,
         with the audit row ID used only as a stable tie-breaker. Each item exposes only its action and timestamp.
-        The exact totalElements includes all matching history rows before pagination. An existing asset with no
-        history returns an empty page; an unknown asset returns ASSET_NOT_FOUND.
+        Optional eventType filters by exact action. Optional from and to are inclusive ISO-8601 date-times with an
+        explicit offset and combine with eventType using AND. The exact totalElements includes all matching history
+        rows before pagination. An existing asset with no matching history returns an empty page; an unknown asset
+        returns ASSET_NOT_FOUND. Invalid actions, timestamps, or reversed ranges return INVALID_PARAMETER.
       security:
         - bearerAuth: []
       parameters:
@@ -153,6 +155,20 @@ paths:
           name: size
           description: Maximum number of audit entries returned in one page.
           schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+        - in: query
+          name: eventType
+          description: Exact, case-sensitive audit action.
+          schema:
+            type: string
+            enum: [ASSET_REGISTERED, ASSET_UPDATED, ASSET_DEACTIVATED]
+        - in: query
+          name: from
+          description: Inclusive lower occurrence-time bound as an ISO-8601 date-time with an explicit offset.
+          schema: { type: string, format: date-time }
+        - in: query
+          name: to
+          description: Inclusive upper occurrence-time bound as an ISO-8601 date-time with an explicit offset.
+          schema: { type: string, format: date-time }
       responses:
         '200':
           description: Chronological audit history page containing only action and occurrence time.
