@@ -1,5 +1,14 @@
 # Verification record
 
+## V0.2.4 asset audit history filters — 2026-12-12
+
+- Starting repository was `C:\Github\sentinel-soc`, branch `main`, clean at `0acf98b392ee129ea32eabe0e0c060031ec9a14f`, with `origin` at `https://github.com/OAlexProgramerO/sentinel-soc.git`; `main` matched `origin/main`. Previous tagged release is `v0.2.2`.
+- The existing history endpoint, filter/service/repository code, and audit-history unit, MVC, and PostgreSQL integration tests were inspected. The change reuses the existing action enum, audit table, UTC timestamp, bounded pagination, repeatable-read transaction, and deterministic order; no schema or infrastructure changes were made.
+- Local Temurin JDK 21.0.11.10 `mvnw.cmd clean verify` passed on the final-version working tree: 142 tests, 0 failures, 0 errors, and 17 Docker-dependent PostgreSQL/Testcontainers tests skipped locally. The JAR was packaged as `sentinel-soc-0.2.4.jar`; Spotless passed after applying the formatter to two version assertion lines.
+- Hosted [GitHub Actions run 48985367807](https://github.com/OAlexProgramerO/sentinel-soc/actions/runs/48985367807) passed on code commit `f9d5bef9ed5dd94e0b34203018f6d1a75cb99394`: all 142 tests passed with no skips, including all 17 PostgreSQL/Testcontainers tests. Compose validation and PostgreSQL/application startup passed. This run preceded the final project-version metadata change.
+- PyYAML parsed OpenAPI 3.1; Redocly validation passed with 22 recommended-rule warnings and no errors. README English-before-Spanish structure and local links were checked; `git diff --check` passed.
+- Final `0.2.4` version hosted CI, annotated tag, and GitHub Release are pending.
+
 ## V0.2.3 baseline — 2026-12-11
 
 - Verified `C:\Github\sentinel-soc`, branch `main`, clean at `1b85900b679330c42a1ea2d3f26ed48944d4000f`, and `origin` at `https://github.com/OAlexProgramerO/sentinel-soc.git`; local `main` matched `origin/main` and tag `v0.2.2`.

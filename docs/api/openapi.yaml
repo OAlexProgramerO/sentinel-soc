@@ -1,9 +1,9 @@
 openapi: 3.1.0
 info:
   title: Sentinel SOC API
-  version: 0.2.3
+  version: 0.2.4
   description: |
-    V0.2.3-SNAPSHOT adds per-asset audit history to the implemented application information, health, and synthetic asset registry APIs.
+    V0.2.4 adds event and occurrence-time filters to the per-asset audit history API.
     The bearerAuth requirement describes the principal expected from a trusted authentication adapter; no
     identity provider, token validation, or sign-in flow is configured in this milestone. Event ingestion,
     alert, and incident operations below remain proposals for later milestones.
@@ -438,7 +438,7 @@ components:
       required: [name, version, apiBasePath]
       properties:
         name: { type: string, example: Sentinel SOC }
-        version: { type: string, example: 0.2.3-SNAPSHOT }
+        version: { type: string, example: 0.2.4 }
         apiBasePath: { type: string, example: /api/v1 }
     Health:
       type: object
