@@ -2,14 +2,17 @@
 
 ## Scope
 
-Add an authenticated, read-only endpoint to retrieve the audit history for one existing asset. Reuse `sentinel.audit_entries`, `AuditEntryRepository`, the existing asset-read permission, the asset API's Problem Details behavior, and its bounded pagination conventions.
+Add optional filters to the authenticated, read-only endpoint for one existing asset. Reuse `sentinel.audit_entries`, `AuditEntryRepository`, the existing asset-read permission, the asset API's Problem Details behavior, and its bounded pagination conventions.
 
 ## Contract decisions
 
 - Route: `GET /api/v1/assets/{assetId}/audit-history`.
 - Query parameters: zero-based `page` from 0 through 1000 (default 0) and `size` from 1 through 100 (default 25).
+- Optional `eventType` is an exact, case-sensitive `AssetAuditAction`: `ASSET_REGISTERED`, `ASSET_UPDATED`, or `ASSET_DEACTIVATED`. Unsupported or empty values are rejected safely.
+- Optional `from` and `to` are ISO-8601 date-times with an explicit UTC offset. Both bounds are inclusive; either may be omitted. A malformed value or `from` later than `to` is rejected safely. Equal bounds select records at that exact instant.
+- When supplied together, all filters combine with logical AND before pagination.
 - Order records chronologically by `occurred_at ASC`, then `id ASC` for deterministic ties.
-- Return the exact matching `totalElements` and existing page metadata so clients can navigate history consistently with the asset inventory.
+- Return the exact filtered `totalElements` and existing page metadata so clients can navigate history consistently with the asset inventory.
 - Return only the audit action and occurrence timestamp for each row. Do not expose the actor UUID, audit-row UUID, target identifier, outcome, or other database fields.
 - Return the existing safe `ASSET_NOT_FOUND` response when the asset does not exist; an existing asset with no records returns an empty page.
 - Apply the existing `asset:read` authorization, which includes the proposed analyst and auditor roles. This capability does not add authentication or change role policy.
