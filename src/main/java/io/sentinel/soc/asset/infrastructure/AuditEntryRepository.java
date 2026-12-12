@@ -59,15 +59,17 @@ public class AuditEntryRepository {
   }
 
   public long countByAssetId(UUID assetId) {
+    return countByAssetId(assetId, AssetAuditHistoryFilter.empty());
+  }
+
+  public long countByAssetId(UUID assetId, AssetAuditHistoryFilter filter) {
+    List<Object> parameters = new ArrayList<>();
+    String whereClause = historyWhereClause(assetId, filter, parameters);
     Long count =
         jdbcTemplate.queryForObject(
-            """
-            SELECT COUNT(*)
-            FROM sentinel.audit_entries
-            WHERE target_type = 'ASSET' AND target_id = ?
-            """,
+            "SELECT COUNT(*) FROM sentinel.audit_entries" + whereClause,
             Long.class,
-            assetId);
+            parameters.toArray());
     return count == null ? 0 : count;
   }
 
