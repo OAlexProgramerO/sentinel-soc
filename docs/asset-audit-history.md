@@ -1,8 +1,8 @@
-# V0.2.3 Asset Audit History
+# V0.2.4 Asset Audit History Filters
 
 ## Scope
 
-Add optional filters to the authenticated, read-only endpoint for one existing asset. Reuse `sentinel.audit_entries`, `AuditEntryRepository`, the existing asset-read permission, the asset API's Problem Details behavior, and its bounded pagination conventions.
+The authenticated, read-only endpoint retrieves an existing asset's history and supports optional filters. It reuses `sentinel.audit_entries`, `AuditEntryRepository`, the existing asset-read permission, the asset API's Problem Details behavior, and its bounded pagination conventions.
 
 ## Contract decisions
 
@@ -11,6 +11,7 @@ Add optional filters to the authenticated, read-only endpoint for one existing a
 - Optional `eventType` is an exact, case-sensitive `AssetAuditAction`: `ASSET_REGISTERED`, `ASSET_UPDATED`, or `ASSET_DEACTIVATED`. Unsupported or empty values are rejected safely.
 - Optional `from` and `to` are ISO-8601 date-times with an explicit UTC offset. Both bounds are inclusive; either may be omitted. A malformed value or `from` later than `to` is rejected safely. Equal bounds select records at that exact instant.
 - When supplied together, all filters combine with logical AND before pagination.
+- Invalid or empty `eventType`, malformed/unzoned `from` or `to`, and a `from` instant later than `to` return the existing safe `400 INVALID_PARAMETER` response. Equal bounds are valid and include entries at that instant.
 - Order records chronologically by `occurred_at ASC`, then `id ASC` for deterministic ties.
 - Return the exact filtered `totalElements` and existing page metadata so clients can navigate history consistently with the asset inventory.
 - Return only the audit action and occurrence timestamp for each row. Do not expose the actor UUID, audit-row UUID, target identifier, outcome, or other database fields.
@@ -26,4 +27,4 @@ Audit rows are append-only for the runtime database role. History reads reuse th
 
 ## Verification
 
-Acceptance requires service and API tests for page bounds, ordering, exact totals, empty and missing assets, safe response fields, anonymous and insufficient-role denial, plus PostgreSQL-backed integration tests using the existing migrations. Update OpenAPI and the bilingual README only after behavior is implemented and validated.
+Focused unit, API, and PostgreSQL integration tests cover supported/unsupported event types, offset normalization, malformed and reversed ranges, inclusive boundaries, combined filtering, page bounds, ordering, exact totals, empty and missing assets, safe response fields, and authorization. OpenAPI documents the same filter semantics. The root README will describe the released capability after final verification.
