@@ -445,6 +445,52 @@ class FoundationPostgresIntegrationTest {
         .andExpect(jsonPath("$.items[0].occurredAt").value("2026-12-11T12:02:00Z"))
         .andExpect(jsonPath("$.totalElements").value(3))
         .andExpect(jsonPath("$.hasNext").value(false));
+
+    mockMvc
+        .perform(
+            get("/api/v1/assets/{assetId}/audit-history", assetId)
+                .with(readActor)
+                .queryParam("eventType", "ASSET_UPDATED"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.items.length()").value(1))
+        .andExpect(jsonPath("$.items[0].action").value("ASSET_UPDATED"))
+        .andExpect(jsonPath("$.totalElements").value(1))
+        .andExpect(jsonPath("$.hasNext").value(false));
+
+    mockMvc
+        .perform(
+            get("/api/v1/assets/{assetId}/audit-history", assetId)
+                .with(readActor)
+                .queryParam("from", "2026-12-11T12:01:00Z"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.items.length()").value(3))
+        .andExpect(jsonPath("$.items[0].action").value("ASSET_REGISTERED"))
+        .andExpect(jsonPath("$.totalElements").value(3));
+
+    mockMvc
+        .perform(
+            get("/api/v1/assets/{assetId}/audit-history", assetId)
+                .with(readActor)
+                .queryParam("to", "2026-12-11T12:01:00Z"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.items.length()").value(2))
+        .andExpect(jsonPath("$.items[0].action").value("ASSET_REGISTERED"))
+        .andExpect(jsonPath("$.items[1].action").value("ASSET_UPDATED"))
+        .andExpect(jsonPath("$.totalElements").value(2));
+
+    mockMvc
+        .perform(
+            get("/api/v1/assets/{assetId}/audit-history", assetId)
+                .with(readActor)
+                .queryParam("eventType", "ASSET_UPDATED")
+                .queryParam("from", "2026-12-11T12:01:00Z")
+                .queryParam("to", "2026-12-11T12:01:00Z"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.items.length()").value(1))
+        .andExpect(jsonPath("$.items[0].action").value("ASSET_UPDATED"))
+        .andExpect(jsonPath("$.items[0].occurredAt").value("2026-12-11T12:01:00Z"))
+        .andExpect(jsonPath("$.totalElements").value(1))
+        .andExpect(jsonPath("$.hasNext").value(false));
   }
 
   private void insertAuditEntry(
