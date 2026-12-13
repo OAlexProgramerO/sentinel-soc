@@ -2,6 +2,21 @@
 
 All notable changes are documented here. The project follows Semantic Versioning principles; milestones before 1.0.0 are not stable production releases.
 
+## [0.2.5] - 2026-12-13
+
+Asset audit event details release.
+
+### Added
+
+- Added read-only `GET /api/v1/assets/audit-events/{eventId}` to retrieve one asset audit event by its UUID.
+- Returned the event ID, target asset ID, action, and occurrence timestamp while omitting actor identity and internal outcome fields.
+- Applied the existing `asset:read` permission and safe `404 AUDIT_EVENT_NOT_FOUND` handling for unknown event IDs.
+- Documented the endpoint in the OpenAPI contract and endpoint guide.
+
+### Validation
+
+- Java 21 `mvnw.cmd clean verify` passed: 150 tests, 0 failures, 0 errors; 19 Docker-dependent integration tests were skipped locally. Hosted CI verification is pending.
+
 ## [0.2.4] - 2026-12-12
 
 Asset audit history filtering release.

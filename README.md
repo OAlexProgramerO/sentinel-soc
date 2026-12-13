@@ -2,7 +2,7 @@
 
 **Defensive Security Operations Center backend · Java 21 · Spring Boot**
 
-> **Project status:** `V0.2.4` Asset Audit History Filters is released. The asset registry supports optional exact `assetType` and `status` filters, bounded case-insensitive name search, and exact filtered totals. Per-asset audit history supports optional exact `eventType` and inclusive offset-bearing `from`/`to` filters with safe validation, exact filtered totals, bounded pagination, and chronological ordering. Java 21 / Spring Boot, PostgreSQL/Flyway, provider-independent actor and proposed-role primitives, and fail-closed authorization remain the implemented foundation. No identity provider or sign-in flow is configured; Q-004 remains owner-pending. Event ingestion, detection, alerts, and incidents are not implemented.
+> **Project status:** `V0.2.5` Asset Audit Event Details is implemented. The asset registry supports optional exact `assetType` and `status` filters, bounded case-insensitive name search, and exact filtered totals. Per-asset audit history supports optional `eventType`, `from`, and `to` filters with safe validation, bounded pagination, and chronological ordering. A read-only lookup by event ID returns its ID, asset ID, action, and occurrence time while omitting actor identity and internal outcome data. Java 21 / Spring Boot, PostgreSQL/Flyway, provider-independent actor and proposed-role primitives, and fail-closed authorization remain the implemented foundation. No identity provider or sign-in flow is configured; Q-004 remains owner-pending. Event ingestion, detection, alerts, and incidents are not implemented.
 
 Sentinel SOC is a proposed defensive backend/API for authorized event ingestion and normalization, explainable rule-based detection, alert triage, incident investigation, and auditability. It is a portfolio project; it is not an enterprise SIEM, EDR, XDR, or production-certified SOC platform.
 
@@ -16,7 +16,7 @@ The scope and acceptance criteria are proposals awaiting owner review. Ingestion
 
 ## Foundation architecture
 
-A modular monolith with a versioned REST API and PostgreSQL/Flyway is the implemented foundation. The asset API provides synthetic asset registration, bounded reads, active record updates, and deactivation with transactional audit entries. Its inventory listing supports exact `assetType` and `status` filters, bounded case-insensitive name search, deterministic pagination, and an exact filtered total. Per-asset audit history supports exact event filtering and inclusive UTC-normalized time bounds while preserving bounded pagination and chronological ordering. Provider-independent actor/role primitives do not provide authentication; an identity provider, event-domain behavior, external integration, and production deployment are not included. See the [asset query contract](docs/asset-inventory-query.md), [asset audit history scope](docs/asset-audit-history.md), [architecture overview](docs/architecture/overview.md), [technology baseline](docs/technology-baseline.md), and [ADRs](docs/adr/).
+A modular monolith with a versioned REST API and PostgreSQL/Flyway is the implemented foundation. The asset API provides synthetic asset registration, bounded reads, active record updates, and deactivation with transactional audit entries. Its inventory listing supports exact `assetType` and `status` filters, bounded case-insensitive name search, deterministic pagination, and an exact filtered total. Per-asset audit history supports exact event filtering and inclusive UTC-normalized time bounds while preserving bounded pagination and chronological ordering. A read-only audit event lookup returns its ID, asset ID, action, and occurrence time under the existing asset-read permission. Provider-independent actor/role primitives do not provide authentication; an identity provider, event-domain behavior, external integration, and production deployment are not included. See the [asset query contract](docs/asset-inventory-query.md), [asset audit history scope](docs/asset-audit-history.md), [audit event detail contract](docs/asset-audit-event-details.md), [architecture overview](docs/architecture/overview.md), [technology baseline](docs/technology-baseline.md), and [ADRs](docs/adr/).
 
 ## Getting started
 
@@ -50,6 +50,7 @@ Use Java 21 and the Maven Wrapper. Run `./mvnw clean verify` (Windows: `mvnw.cmd
 │   ├── backlog.md
 │   ├── asset-inventory-query.md
 │   ├── asset-audit-history.md
+│   ├── asset-audit-event-details.md
 │   ├── diagnosis.md
 │   ├── verification-record.md
 │   ├── implementation-roadmap.md
@@ -77,7 +78,7 @@ Use Java 21 and the Maven Wrapper. Run `./mvnw clean verify` (Windows: `mvnw.cmd
 
 **Backend defensivo de Centro de Operaciones de Seguridad · Java 21 · Spring Boot**
 
-> **Estado del proyecto:** `V0.2.4` Filtros del Historial de Auditoría de Activos está publicado. El registro admite filtros opcionales exactos `assetType` y `status`, búsqueda de nombres acotada sin distinción entre mayúsculas y minúsculas y totales filtrados exactos. El historial de cada activo admite filtros opcionales exactos `eventType` y filtros inclusivos `from`/`to` con desplazamiento explícito, validación segura, totales filtrados exactos, paginación acotada y orden cronológico. Java 21 / Spring Boot, PostgreSQL/Flyway, primitivas independientes del proveedor para actores y roles propuestos, y autorización de rechazo predeterminado siguen siendo la base implementada. No hay proveedor de identidad ni flujo de inicio de sesión configurado; Q-004 sigue pendiente del propietario. Aún no están implementadas la ingesta de eventos, detección, alertas ni incidentes.
+> **Estado del proyecto:** `V0.2.5` Detalles de Eventos de Auditoría de Activos está implementado. El registro admite filtros opcionales exactos `assetType` y `status`, búsqueda de nombres acotada sin distinción entre mayúsculas y minúsculas y totales filtrados exactos. El historial de cada activo admite filtros opcionales `eventType`, `from` y `to` con validación segura, paginación acotada y orden cronológico. Una consulta de solo lectura por ID de evento devuelve su ID, el ID del activo, la acción y la hora de ocurrencia, y omite la identidad del actor y los datos internos del resultado. Java 21 / Spring Boot, PostgreSQL/Flyway, primitivas independientes del proveedor para actores y roles propuestos, y autorización de rechazo predeterminado siguen siendo la base implementada. No hay proveedor de identidad ni flujo de inicio de sesión configurado; Q-004 sigue pendiente del propietario. Aún no están implementadas la ingesta de eventos, detección, alertas ni incidentes.
 
 Sentinel SOC es un backend/API defensivo propuesto para recibir y normalizar eventos autorizados, aplicar detecciones explicables basadas en reglas, clasificar alertas, investigar incidentes y mantener auditoría. Es un proyecto de portafolio; no es una plataforma SIEM, EDR, XDR empresarial ni un SOC certificado para producción.
 
@@ -91,7 +92,7 @@ El alcance y los criterios de aceptación son propuestas pendientes de revisión
 
 ## Arquitectura de la base
 
-La base implementada usa un monolito modular con API REST versionada y PostgreSQL/Flyway. La API de activos permite registrar activos sintéticos, realizar lecturas acotadas, actualizar registros activos y desactivarlos con entradas de auditoría transaccionales. El listado del inventario admite filtros exactos `assetType` y `status`, búsqueda de nombres acotada sin distinguir mayúsculas y minúsculas, paginación determinista y un total filtrado exacto. El historial de auditoría por activo admite filtros exactos de evento y límites de tiempo inclusivos normalizados a UTC, conservando la paginación acotada y el orden cronológico. Las primitivas independientes del proveedor para actores/roles no proporcionan autenticación; no se incluyen proveedor de identidad, comportamiento de dominio de eventos, integraciones externas ni despliegue de producción. Consulta el [contrato de consultas de activos](docs/asset-inventory-query.md), el [alcance del historial de auditoría de activos](docs/asset-audit-history.md), el [resumen de arquitectura](docs/architecture/overview.md), la [base tecnológica](docs/technology-baseline.md) y los [ADR](docs/adr/).
+La base implementada usa un monolito modular con API REST versionada y PostgreSQL/Flyway. La API de activos permite registrar activos sintéticos, realizar lecturas acotadas, actualizar registros activos y desactivarlos con entradas de auditoría transaccionales. El listado del inventario admite filtros exactos `assetType` y `status`, búsqueda de nombres acotada sin distinguir mayúsculas y minúsculas, paginación determinista y un total filtrado exacto. El historial de auditoría por activo admite filtros exactos de evento y límites de tiempo inclusivos normalizados a UTC, conservando la paginación acotada y el orden cronológico. La consulta de solo lectura de un evento de auditoría devuelve su ID, el ID del activo, la acción y la hora de ocurrencia con el permiso existente de lectura de activos. Las primitivas independientes del proveedor para actores/roles no proporcionan autenticación; no se incluyen proveedor de identidad, comportamiento de dominio de eventos, integraciones externas ni despliegue de producción. Consulta el [contrato de consultas de activos](docs/asset-inventory-query.md), el [alcance del historial de auditoría de activos](docs/asset-audit-history.md), el [contrato de detalles de eventos de auditoría](docs/asset-audit-event-details.md), el [resumen de arquitectura](docs/architecture/overview.md), la [base tecnológica](docs/technology-baseline.md) y los [ADR](docs/adr/).
 
 ## Cómo empezar
 
@@ -125,6 +126,7 @@ Usa Java 21 y Maven Wrapper. Ejecuta `./mvnw clean verify` (Windows: `mvnw.cmd c
 │   ├── backlog.md
 │   ├── asset-inventory-query.md
 │   ├── asset-audit-history.md
+│   ├── asset-audit-event-details.md
 │   ├── diagnosis.md
 │   ├── verification-record.md
 │   ├── implementation-roadmap.md
