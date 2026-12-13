@@ -1,5 +1,13 @@
 # Verification record
 
+## V0.2.5 asset audit event details — 2026-12-13
+
+- Starting repository was `C:\Github\sentinel-soc`, branch `main`, clean at `62891e73c6461d8ec51552525cbfedc3709d3f15`, with `origin` at `https://github.com/OAlexProgramerO/sentinel-soc.git`; local `main` matched `origin/main`.
+- The implementation reuses `AssetAuditEntry` and `AuditEntryRepository.findById`, with no schema change. The response exposes event ID, asset ID, action, and occurrence time and excludes actor identity and outcome; the existing `/api/v1/assets/**` asset-read rule protects the route.
+- Required Temurin JDK 21.0.11.10 `mvnw.cmd clean verify` passed on version `0.2.5`: 150 tests, 0 failures, 0 errors, 19 Docker-dependent integration tests skipped locally. The artifact was packaged as `sentinel-soc-0.2.5.jar`; Spotless passed.
+- MVC tests cover successful lookup, missing-event 404, anonymous 401, and unprivileged 403. The PostgreSQL-backed integration test verifies persisted lookup and missing event behavior; it is among the Docker-dependent tests run in hosted CI.
+- Final OpenAPI parsing, documentation checks, and hosted GitHub Actions verification are pending.
+
 ## V0.2.4 asset audit history filters — 2026-12-12
 
 - Starting repository was `C:\Github\sentinel-soc`, branch `main`, clean at `0acf98b392ee129ea32eabe0e0c060031ec9a14f`, with `origin` at `https://github.com/OAlexProgramerO/sentinel-soc.git`; `main` matched `origin/main`. Previous tagged release is `v0.2.2`.
