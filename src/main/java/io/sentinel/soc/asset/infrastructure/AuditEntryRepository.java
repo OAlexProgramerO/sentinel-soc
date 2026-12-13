@@ -9,6 +9,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -24,6 +25,17 @@ public class AuditEntryRepository {
 
   public AuditEntryRepository(JdbcTemplate jdbcTemplate) {
     this.jdbcTemplate = jdbcTemplate;
+  }
+
+  public Optional<AssetAuditEntry> findById(UUID eventId) {
+    return jdbcTemplate
+        .query(
+            "SELECT id, target_id, action, occurred_at FROM sentinel.audit_entries"
+                + " WHERE target_type = 'ASSET' AND id = ?",
+            ASSET_AUDIT_ENTRY_ROW_MAPPER,
+            eventId)
+        .stream()
+        .findFirst();
   }
 
   public void append(UUID actorId, AssetAuditAction action, UUID assetId, Instant occurredAt) {

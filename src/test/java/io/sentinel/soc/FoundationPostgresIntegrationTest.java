@@ -369,6 +369,32 @@ class FoundationPostgresIntegrationTest {
   }
 
   @Test
+  void findsAnAssetAuditEventByItsExistingPrimaryKey() {
+    UUID actorId =
+        actorIdentityService.resolveActorId(
+            new ExternalSubject(URI.create("https://identity.example.test"), "audit-detail-reader"));
+    UUID assetId = UUID.randomUUID();
+    UUID eventId = UUID.randomUUID();
+    Instant occurredAt = Instant.parse("2026-12-11T12:00:00Z");
+    assetRepository.insert(
+        new Asset(
+            assetId,
+            "Audit detail fixture",
+            AssetType.SERVER,
+            null,
+            AssetStatus.ACTIVE,
+            occurredAt,
+            occurredAt));
+    insertAuditEntry(eventId, actorId, assetId, AssetAuditAction.ASSET_UPDATED, occurredAt);
+
+    assertThat(auditEntryRepository.findById(eventId))
+        .contains(
+            new AssetAuditEntry(
+                eventId, assetId, AssetAuditAction.ASSET_UPDATED, occurredAt));
+    assertThat(auditEntryRepository.findById(UUID.randomUUID())).isEmpty();
+  }
+
+  @Test
   void returnsEmptyPageAndZeroCountForAssetWithoutAuditEntries() {
     Instant now = Instant.parse("2026-12-11T12:00:00Z");
     UUID assetId = UUID.randomUUID();
