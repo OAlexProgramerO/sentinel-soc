@@ -395,6 +395,45 @@ class FoundationPostgresIntegrationTest {
   }
 
   @Test
+  void servesAssetAuditEventDetailsFromPostgresAndReturns404ForAnUnknownId() throws Exception {
+    ExternalSubject subject =
+        new ExternalSubject(URI.create("https://identity.example.test"), "audit-event-detail-http");
+    UUID actorId = actorIdentityService.resolveActorId(subject);
+    UUID assetId = UUID.randomUUID();
+    UUID eventId = UUID.randomUUID();
+    Instant occurredAt = Instant.parse("2026-12-11T12:00:00Z");
+    assetRepository.insert(
+        new Asset(
+            assetId,
+            "HTTP audit event detail fixture",
+            AssetType.SERVER,
+            null,
+            AssetStatus.ACTIVE,
+            occurredAt,
+            occurredAt));
+    insertAuditEntry(eventId, actorId, assetId, AssetAuditAction.ASSET_UPDATED, occurredAt);
+
+    mockMvc
+        .perform(
+            get("/api/v1/assets/audit-events/{eventId}", eventId)
+                .with(authenticatedReader("audit-event-detail-http")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").value(eventId.toString()))
+        .andExpect(jsonPath("$.assetId").value(assetId.toString()))
+        .andExpect(jsonPath("$.action").value("ASSET_UPDATED"))
+        .andExpect(jsonPath("$.occurredAt").value("2026-12-11T12:00:00Z"))
+        .andExpect(jsonPath("$.actorId").doesNotExist())
+        .andExpect(jsonPath("$.outcome").doesNotExist());
+
+    mockMvc
+        .perform(
+            get("/api/v1/assets/audit-events/{eventId}", UUID.randomUUID())
+                .with(authenticatedReader("audit-event-detail-http")))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.code").value("AUDIT_EVENT_NOT_FOUND"));
+  }
+
+  @Test
   void returnsEmptyPageAndZeroCountForAssetWithoutAuditEntries() {
     Instant now = Instant.parse("2026-12-11T12:00:00Z");
     UUID assetId = UUID.randomUUID();
