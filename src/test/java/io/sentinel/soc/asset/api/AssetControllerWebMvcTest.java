@@ -145,7 +145,9 @@ class AssetControllerWebMvcTest {
     given(assetService.getAuditHistory(assetId, 0, 25, AssetAuditHistoryFilter.empty()))
         .willReturn(
             new AssetService.AssetAuditPage(
-                List.of(new AssetAuditEntry(AssetAuditAction.ASSET_UPDATED, occurredAt)),
+                List.of(
+                    new AssetAuditEntry(
+                        UUID.randomUUID(), assetId, AssetAuditAction.ASSET_UPDATED, occurredAt)),
                 0,
                 25,
                 3,

@@ -363,8 +363,8 @@ class FoundationPostgresIntegrationTest {
 
     assertThat(page)
         .containsExactly(
-            new AssetAuditEntry(AssetAuditAction.ASSET_REGISTERED, earlier),
-            new AssetAuditEntry(AssetAuditAction.ASSET_UPDATED, earlier));
+            new AssetAuditEntry(tiedSmallerId, assetId, AssetAuditAction.ASSET_REGISTERED, earlier),
+            new AssetAuditEntry(tiedLargerId, assetId, AssetAuditAction.ASSET_UPDATED, earlier));
     assertThat(auditEntryRepository.countByAssetId(assetId)).isEqualTo(3);
   }
 

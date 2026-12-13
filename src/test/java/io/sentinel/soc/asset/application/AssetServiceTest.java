@@ -87,7 +87,9 @@ class AssetServiceTest {
     Asset existingAsset = asset(AssetStatus.ACTIVE);
     Instant occurredAt = Instant.parse("2026-12-11T12:00:00Z");
     List<AssetAuditEntry> entries =
-        List.of(new AssetAuditEntry(AssetAuditAction.ASSET_REGISTERED, occurredAt));
+        List.of(
+            new AssetAuditEntry(
+                UUID.randomUUID(), assetId, AssetAuditAction.ASSET_REGISTERED, occurredAt));
     given(assetRepository.findById(assetId)).willReturn(Optional.of(existingAsset));
     given(auditEntryRepository.findPageByAssetId(assetId, 2, 4, AssetAuditHistoryFilter.empty()))
         .willReturn(entries);
@@ -115,7 +117,9 @@ class AssetServiceTest {
     Asset existingAsset = asset(AssetStatus.ACTIVE);
     Instant occurredAt = Instant.parse("2026-12-11T12:00:00Z");
     List<AssetAuditEntry> entries =
-        List.of(new AssetAuditEntry(AssetAuditAction.ASSET_UPDATED, occurredAt));
+        List.of(
+            new AssetAuditEntry(
+                UUID.randomUUID(), assetId, AssetAuditAction.ASSET_UPDATED, occurredAt));
     given(assetRepository.findById(assetId)).willReturn(Optional.of(existingAsset));
     given(auditEntryRepository.findPageByAssetId(assetId, 2, 0, filter)).willReturn(entries);
     given(auditEntryRepository.countByAssetId(assetId, filter)).willReturn(1L);

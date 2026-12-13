@@ -51,7 +51,7 @@ public class AuditEntryRepository {
     parameters.add(limit);
     parameters.add(offset);
     return jdbcTemplate.query(
-        "SELECT action, occurred_at FROM sentinel.audit_entries"
+        "SELECT id, target_id, action, occurred_at FROM sentinel.audit_entries"
             + whereClause
             + " ORDER BY occurred_at ASC, id ASC LIMIT ? OFFSET ?",
         ASSET_AUDIT_ENTRY_ROW_MAPPER,
@@ -76,6 +76,8 @@ public class AuditEntryRepository {
   private static AssetAuditEntry mapAssetAuditEntry(ResultSet resultSet, int rowNumber)
       throws SQLException {
     return new AssetAuditEntry(
+        resultSet.getObject("id", UUID.class),
+        resultSet.getObject("target_id", UUID.class),
         AssetAuditAction.valueOf(resultSet.getString("action")),
         resultSet.getTimestamp("occurred_at").toInstant());
   }
