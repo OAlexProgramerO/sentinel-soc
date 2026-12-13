@@ -3,6 +3,7 @@ package io.sentinel.soc.shared.web;
 import io.sentinel.soc.asset.application.AssetAuditHistoryFilterException;
 import io.sentinel.soc.asset.application.AssetInventoryFilterException;
 import io.sentinel.soc.asset.domain.AssetNotFoundException;
+import io.sentinel.soc.asset.domain.AuditEventNotFoundException;
 import io.sentinel.soc.asset.domain.AssetPageRequestException;
 import io.sentinel.soc.asset.domain.AssetStateConflictException;
 import io.sentinel.soc.shared.security.IdentityMappingException;
@@ -143,6 +144,18 @@ public class GlobalExceptionHandler {
         "Asset not found",
         "The requested asset does not exist.",
         "ASSET_NOT_FOUND",
+        request,
+        List.of());
+  }
+
+  @ExceptionHandler(AuditEventNotFoundException.class)
+  public ResponseEntity<ProblemDetail> handleAuditEventNotFound(
+      AuditEventNotFoundException exception, HttpServletRequest request) {
+    return response(
+        HttpStatus.NOT_FOUND,
+        "Audit event not found",
+        "The requested asset audit event does not exist.",
+        "AUDIT_EVENT_NOT_FOUND",
         request,
         List.of());
   }

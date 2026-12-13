@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import io.sentinel.soc.asset.domain.Asset;
 import io.sentinel.soc.asset.domain.AssetAuditAction;
 import io.sentinel.soc.asset.domain.AssetAuditEntry;
+import io.sentinel.soc.asset.domain.AuditEventNotFoundException;
 import io.sentinel.soc.asset.domain.AssetNotFoundException;
 import io.sentinel.soc.asset.domain.AssetPageRequestException;
 import io.sentinel.soc.asset.domain.AssetStateConflictException;
@@ -142,6 +143,31 @@ class AssetServiceTest {
         .isInstanceOf(AssetNotFoundException.class);
 
     verifyNoInteractions(auditEntryRepository);
+  }
+
+  @Test
+  void returnsAnAssetAuditEventById() {
+    UUID eventId = UUID.randomUUID();
+    AssetAuditEntry entry =
+        new AssetAuditEntry(
+            eventId,
+            UUID.randomUUID(),
+            AssetAuditAction.ASSET_UPDATED,
+            Instant.parse("2026-12-11T12:00:00Z"));
+    given(auditEntryRepository.findById(eventId)).willReturn(Optional.of(entry));
+
+    assertThat(assetService.getAuditEvent(eventId)).isEqualTo(entry);
+    verify(auditEntryRepository).findById(eventId);
+  }
+
+  @Test
+  void reportsAnUnknownAssetAuditEventId() {
+    UUID eventId = UUID.randomUUID();
+    given(auditEntryRepository.findById(eventId)).willReturn(Optional.empty());
+
+    assertThatThrownBy(() -> assetService.getAuditEvent(eventId))
+        .isInstanceOf(AuditEventNotFoundException.class);
+    verify(auditEntryRepository).findById(eventId);
   }
 
   @Test

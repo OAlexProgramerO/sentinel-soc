@@ -3,6 +3,7 @@ package io.sentinel.soc.asset.application;
 import io.sentinel.soc.asset.domain.Asset;
 import io.sentinel.soc.asset.domain.AssetAuditAction;
 import io.sentinel.soc.asset.domain.AssetAuditEntry;
+import io.sentinel.soc.asset.domain.AuditEventNotFoundException;
 import io.sentinel.soc.asset.domain.AssetNotFoundException;
 import io.sentinel.soc.asset.domain.AssetPageRequestException;
 import io.sentinel.soc.asset.domain.AssetStateConflictException;
@@ -12,6 +13,7 @@ import io.sentinel.soc.asset.infrastructure.AssetRepository;
 import io.sentinel.soc.asset.infrastructure.AuditEntryRepository;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -77,6 +79,13 @@ public class AssetService {
     long totalElements = auditEntryRepository.countByAssetId(assetId, filter);
     boolean hasNext = offset + items.size() < totalElements;
     return new AssetAuditPage(items, page, size, totalElements, hasNext);
+  }
+
+  @Transactional(readOnly = true)
+  public AssetAuditEntry getAuditEvent(UUID eventId) {
+    return auditEntryRepository
+        .findById(eventId)
+        .orElseThrow(() -> new AuditEventNotFoundException(eventId));
   }
 
   @Transactional
