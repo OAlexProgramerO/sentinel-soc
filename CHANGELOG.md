@@ -15,7 +15,7 @@ Asset audit event details release.
 
 ### Validation
 
-- Java 21 `mvnw.cmd clean verify` passed: 150 tests, 0 failures, 0 errors; 19 Docker-dependent integration tests were skipped locally. Hosted CI verification is pending.
+- Java 21 `mvnw.cmd clean verify` passed: 150 tests, 0 failures, 0 errors; 19 Docker-dependent integration tests were skipped locally. Hosted [GitHub Actions run 49170885718](https://github.com/OAlexProgramerO/sentinel-soc/actions/runs/49170885718) passed all 150 tests without skips.
 
 ## [0.2.4] - 2026-12-12
 

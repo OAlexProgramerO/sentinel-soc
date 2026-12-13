@@ -6,7 +6,9 @@
 - The implementation reuses `AssetAuditEntry` and `AuditEntryRepository.findById`, with no schema change. The response exposes event ID, asset ID, action, and occurrence time and excludes actor identity and outcome; the existing `/api/v1/assets/**` asset-read rule protects the route.
 - Required Temurin JDK 21.0.11.10 `mvnw.cmd clean verify` passed on version `0.2.5`: 150 tests, 0 failures, 0 errors, 19 Docker-dependent integration tests skipped locally. The artifact was packaged as `sentinel-soc-0.2.5.jar`; Spotless passed.
 - MVC tests cover successful lookup, missing-event 404, anonymous 401, and unprivileged 403. The PostgreSQL-backed integration test verifies persisted lookup and missing event behavior; it is among the Docker-dependent tests run in hosted CI.
-- Final OpenAPI parsing, documentation checks, and hosted GitHub Actions verification are pending.
+- Hosted [GitHub Actions run 49170885718](https://github.com/OAlexProgramerO/sentinel-soc/actions/runs/49170885718) passed on versioned commit `877999854874eb08a302e3a60d35580d89798d8c`: all 150 tests passed with no failures, errors, or skips, including all 19 PostgreSQL/Testcontainers integration tests. Docker Compose validation and PostgreSQL/application startup passed.
+- PyYAML parsed OpenAPI 3.1 and verified the version, path, operation, and response schema. Redocly validated the contract with 24 recommended-rule warnings and no errors. The bilingual README structure and local endpoint-document reference passed checks; `git diff --check` passed.
+- The final documentation commit, annotated tag, and GitHub Release are pending.
 
 ## V0.2.4 asset audit history filters — 2026-12-12
 
