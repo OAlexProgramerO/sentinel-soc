@@ -188,6 +188,16 @@ class AssetControllerWebMvcTest {
   }
 
   @Test
+  void requiresAuthenticationBeforeLookingUpAssetAuditEventDetails() throws Exception {
+    mockMvc
+        .perform(get("/api/v1/assets/audit-events/{eventId}", UUID.randomUUID()))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+
+    verifyNoInteractions(assetService);
+  }
+
+  @Test
   void returnsSafePagedAuditHistoryForAnAuthorizedAssetReader() throws Exception {
     UUID assetId = UUID.randomUUID();
     Instant occurredAt = Instant.parse("2026-12-11T12:00:00Z");
