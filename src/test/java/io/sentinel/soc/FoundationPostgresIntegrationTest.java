@@ -372,7 +372,8 @@ class FoundationPostgresIntegrationTest {
   void findsAnAssetAuditEventByItsExistingPrimaryKey() {
     UUID actorId =
         actorIdentityService.resolveActorId(
-            new ExternalSubject(URI.create("https://identity.example.test"), "audit-detail-reader"));
+            new ExternalSubject(
+                URI.create("https://identity.example.test"), "audit-detail-reader"));
     UUID assetId = UUID.randomUUID();
     UUID eventId = UUID.randomUUID();
     Instant occurredAt = Instant.parse("2026-12-11T12:00:00Z");
@@ -389,8 +390,7 @@ class FoundationPostgresIntegrationTest {
 
     assertThat(auditEntryRepository.findById(eventId))
         .contains(
-            new AssetAuditEntry(
-                eventId, assetId, AssetAuditAction.ASSET_UPDATED, occurredAt));
+            new AssetAuditEntry(eventId, assetId, AssetAuditAction.ASSET_UPDATED, occurredAt));
     assertThat(auditEntryRepository.findById(UUID.randomUUID())).isEmpty();
   }
 
@@ -752,8 +752,7 @@ class FoundationPostgresIntegrationTest {
         .andExpect(jsonPath("$.paths['/api/v1/assets/{assetId}/audit-history']").exists())
         .andExpect(jsonPath("$.paths['/api/v1/assets/audit-events/{eventId}'].get").exists())
         .andExpect(
-            jsonPath(
-                    "$.paths['/api/v1/assets/audit-events/{eventId}'].get.responses['200']")
+            jsonPath("$.paths['/api/v1/assets/audit-events/{eventId}'].get.responses['200']")
                 .exists());
   }
 }
