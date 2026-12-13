@@ -15,6 +15,7 @@ import io.sentinel.soc.asset.application.AssetService;
 import io.sentinel.soc.asset.domain.Asset;
 import io.sentinel.soc.asset.domain.AssetAuditAction;
 import io.sentinel.soc.asset.domain.AssetAuditEntry;
+import io.sentinel.soc.asset.domain.AuditEventNotFoundException;
 import io.sentinel.soc.asset.domain.AssetNotFoundException;
 import io.sentinel.soc.asset.domain.AssetStateConflictException;
 import io.sentinel.soc.asset.domain.AssetStatus;
@@ -136,6 +137,54 @@ class AssetControllerWebMvcTest {
         .andExpect(jsonPath("$.name").value("Test server"))
         .andExpect(jsonPath("$.assetType").value("SERVER"))
         .andExpect(jsonPath("$.status").value("ACTIVE"));
+  }
+
+  @Test
+  void returnsSafeAuditEventDetailsToAnAuthorizedAssetReader() throws Exception {
+    UUID eventId = UUID.randomUUID();
+    UUID assetId = UUID.randomUUID();
+    Instant occurredAt = Instant.parse("2026-12-11T12:00:00Z");
+    given(assetService.getAuditEvent(eventId))
+        .willReturn(
+            new AssetAuditEntry(eventId, assetId, AssetAuditAction.ASSET_UPDATED, occurredAt));
+
+    mockMvc
+        .perform(
+            get("/api/v1/assets/audit-events/{eventId}", eventId)
+                .with(authentication(SentinelRole.ASSET_READ)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").value(eventId.toString()))
+        .andExpect(jsonPath("$.assetId").value(assetId.toString()))
+        .andExpect(jsonPath("$.action").value("ASSET_UPDATED"))
+        .andExpect(jsonPath("$.occurredAt").value("2026-12-11T12:00:00Z"))
+        .andExpect(jsonPath("$.actorId").doesNotExist())
+        .andExpect(jsonPath("$.outcome").doesNotExist());
+  }
+
+  @Test
+  void returnsNotFoundWhenAnAssetAuditEventIdDoesNotExist() throws Exception {
+    UUID eventId = UUID.randomUUID();
+    given(assetService.getAuditEvent(eventId)).willThrow(new AuditEventNotFoundException(eventId));
+
+    mockMvc
+        .perform(
+            get("/api/v1/assets/audit-events/{eventId}", eventId)
+                .with(authentication(SentinelRole.ASSET_READ)))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.code").value("AUDIT_EVENT_NOT_FOUND"))
+        .andExpect(jsonPath("$.detail").value("The requested asset audit event does not exist."));
+  }
+
+  @Test
+  void deniesAssetAuditEventDetailsToAnUnprivilegedCaller() throws Exception {
+    mockMvc
+        .perform(
+            get("/api/v1/assets/audit-events/{eventId}", UUID.randomUUID())
+                .with(authentication("ROLE_UNKNOWN")))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
+
+    verifyNoInteractions(assetService);
   }
 
   @Test

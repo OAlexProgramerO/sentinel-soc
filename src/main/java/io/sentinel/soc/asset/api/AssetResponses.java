@@ -52,6 +52,14 @@ public final class AssetResponses {
     }
   }
 
+  public record AuditEventDetailsView(
+      UUID id, UUID assetId, AssetAuditAction action, Instant occurredAt) {
+    static AuditEventDetailsView from(AssetAuditEntry entry) {
+      return new AuditEventDetailsView(
+          entry.id(), entry.assetId(), entry.action(), entry.occurredAt());
+    }
+  }
+
   public record AssetAuditHistoryPageView(
       List<AuditEntryView> items, int page, int size, long totalElements, boolean hasNext) {
     static AssetAuditHistoryPageView from(AssetService.AssetAuditPage page) {

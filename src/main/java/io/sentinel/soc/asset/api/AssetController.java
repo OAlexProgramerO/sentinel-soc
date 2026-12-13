@@ -64,6 +64,11 @@ public class AssetController {
             assetId, page, size, AssetAuditHistoryFilter.fromParameters(eventType, from, to)));
   }
 
+  @GetMapping("/audit-events/{eventId}")
+  public AssetResponses.AuditEventDetailsView getAuditEvent(@PathVariable UUID eventId) {
+    return AssetResponses.AuditEventDetailsView.from(assetService.getAuditEvent(eventId));
+  }
+
   @PostMapping
   public ResponseEntity<AssetResponses.AssetView> register(
       @Valid @RequestBody AssetRequests.Register request, Authentication authentication) {
