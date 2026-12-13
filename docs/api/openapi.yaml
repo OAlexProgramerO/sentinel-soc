@@ -179,6 +179,32 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /assets/audit-events/{eventId}:
+    parameters:
+      - in: path
+        name: eventId
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Assets]
+      summary: Get an asset audit event by ID
+      operationId: getAssetAuditEventDetails
+      description: |
+        Returns one asset audit event using its UUID. The response includes only its ID, target asset ID,
+        action, and occurrence time; actor identity and internal outcome fields are not exposed. Requires
+        the existing asset:read permission. An unknown event ID returns AUDIT_EVENT_NOT_FOUND.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Safe details for the requested asset audit event.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssetAuditEventDetails' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /assets/{assetId}/deactivate:
     parameters:
       - in: path
@@ -414,6 +440,17 @@ components:
         size: { type: integer, minimum: 1, maximum: 100 }
         totalElements: { type: integer, format: int64, minimum: 0 }
         hasNext: { type: boolean }
+    AssetAuditEventDetails:
+      type: object
+      additionalProperties: false
+      required: [id, assetId, action, occurredAt]
+      properties:
+        id: { type: string, format: uuid }
+        assetId: { type: string, format: uuid }
+        action:
+          type: string
+          enum: [ASSET_REGISTERED, ASSET_UPDATED, ASSET_DEACTIVATED]
+        occurredAt: { type: string, format: date-time }
     Problem:
       type: object
       required: [type, title, status, detail, code]
