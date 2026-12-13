@@ -13,6 +13,23 @@ Add an authenticated, read-only lookup for one existing asset audit event. Reuse
 - Return the existing safe Problem Details shape with `404 AUDIT_EVENT_NOT_FOUND` when no asset audit event has that ID.
 - Keep the operation read-only and use parameterized lookup by primary key.
 
+## Example
+
+```http
+GET /api/v1/assets/audit-events/10000000-0000-4000-8000-000000000001
+```
+
+```json
+{
+  "id": "10000000-0000-4000-8000-000000000001",
+  "assetId": "20000000-0000-4000-8000-000000000002",
+  "action": "ASSET_UPDATED",
+  "occurredAt": "2026-12-12T12:00:00Z"
+}
+```
+
+Anonymous callers receive `401 UNAUTHENTICATED`; authenticated callers without `asset:read` receive `403 ACCESS_DENIED`. The response intentionally excludes actor UUID and outcome.
+
 ## Verification
 
-Focused tests cover a successful lookup, a missing event, and denied authorization. The OpenAPI contract documents the route and safe response fields.
+Focused service, MVC, and PostgreSQL integration tests cover a successful lookup, a missing event, and denied authorization. The live Springdoc description and repository OpenAPI contract both include the route and safe response fields.
