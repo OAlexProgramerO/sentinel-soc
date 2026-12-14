@@ -142,6 +142,8 @@ See the [threat model](docs/security/threat-model.md), [verification checklist](
 From PowerShell:
 
 ```powershell
+git clone https://github.com/OAlexProgramerO/sentinel-soc.git
+Set-Location sentinel-soc
 Copy-Item .env.example .env
 # Set unique local values for POSTGRES_ADMIN_PASSWORD, DB_PASSWORD, and DB_MIGRATION_PASSWORD in .env.
 .\mvnw.cmd clean package
@@ -151,6 +153,8 @@ docker compose up --build
 Or from Bash:
 
 ```bash
+git clone https://github.com/OAlexProgramerO/sentinel-soc.git
+cd sentinel-soc
 cp .env.example .env
 # Set unique local values for POSTGRES_ADMIN_PASSWORD, DB_PASSWORD, and DB_MIGRATION_PASSWORD in .env.
 ./mvnw clean package
@@ -198,6 +202,7 @@ This compiles with Java 21, runs unit and MVC/security tests, runs PostgreSQL/Te
 ├── src/test/java/io/sentinel/soc/   # Unit, MVC, security, PostgreSQL tests
 ├── Dockerfile
 ├── compose.yaml
+├── .env.example
 ├── pom.xml
 ├── mvnw / mvnw.cmd
 ├── README.md
@@ -215,7 +220,7 @@ The following is the proposed roadmap, not delivered functionality:
 | `V0.3.0` | Authorized synthetic event source, bounded ingestion, validation/normalization, and idempotency. |
 | `V0.4.0` | Versioned deterministic detection rules and explainable match evidence. |
 | `V0.5.0` | Alert creation, lifecycle, and authorized triage. |
-| `V0.6.0` | Basic incident workflow, links, notes, timeline, and authorized audit queries. |
+| `V0.6.0` | Basic incident workflow, links, notes, timeline, and audit views for future incident/event capabilities. |
 | `V0.7.0` | Operational metrics, retention decisions, and backup/restore guidance. |
 | `V0.8.0` | Security and performance hardening based on measured behavior and threat review. |
 | `V0.9.0` | Release-candidate contract and end-to-end installation validation. |
@@ -225,7 +230,7 @@ See the [implementation roadmap](docs/implementation-roadmap.md), [project scope
 
 ## License and language
 
-No repository license has been selected. Technical source, API contracts, and engineering documentation are maintained in English. This README contains the complete English guide first and the Spanish translation under `## Español`.
+No repository license has been selected. Technical source, API contracts, and engineering documentation are maintained in English. This README contains the complete English guide first and the Spanish translation under `## Español`; the [standalone Spanish guide](README.es.md) is also available.
 
 ---
 
@@ -375,6 +380,8 @@ Consulta el [modelo de amenazas](docs/security/threat-model.md), la [lista de ve
 En PowerShell:
 
 ```powershell
+git clone https://github.com/OAlexProgramerO/sentinel-soc.git
+Set-Location sentinel-soc
 Copy-Item .env.example .env
 # Asigna valores locales únicos a POSTGRES_ADMIN_PASSWORD, DB_PASSWORD y DB_MIGRATION_PASSWORD en .env.
 .\mvnw.cmd clean package
@@ -384,6 +391,8 @@ docker compose up --build
 O en Bash:
 
 ```bash
+git clone https://github.com/OAlexProgramerO/sentinel-soc.git
+cd sentinel-soc
 cp .env.example .env
 # Asigna valores locales únicos a POSTGRES_ADMIN_PASSWORD, DB_PASSWORD y DB_MIGRATION_PASSWORD en .env.
 ./mvnw clean package
@@ -431,6 +440,7 @@ El comando compila con Java 21, ejecuta pruebas unitarias y MVC/seguridad, ejecu
 ├── src/test/java/io/sentinel/soc/   # Pruebas unitarias, MVC, seguridad y PostgreSQL
 ├── Dockerfile
 ├── compose.yaml
+├── .env.example
 ├── pom.xml
 ├── mvnw / mvnw.cmd
 ├── README.md
@@ -448,7 +458,7 @@ La siguiente hoja de ruta es propuesta, no funcionalidad entregada:
 | `V0.3.0` | Fuente sintética autorizada, ingesta acotada, validación/normalización e idempotencia. |
 | `V0.4.0` | Reglas de detección deterministas y versionadas, con evidencia explicable. |
 | `V0.5.0` | Creación, ciclo de vida y clasificación autorizada de alertas. |
-| `V0.6.0` | Flujo básico de incidentes, relaciones, notas, cronología y consultas autorizadas de auditoría. |
+| `V0.6.0` | Flujo básico de incidentes, relaciones, notas, cronología y vistas de auditoría para futuras capacidades de incidentes/eventos. |
 | `V0.7.0` | Métricas operativas, decisiones de retención e instrucciones de respaldo/restauración. |
 | `V0.8.0` | Fortalecimiento de seguridad y rendimiento basado en mediciones y revisión de amenazas. |
 | `V0.9.0` | Contrato candidato a release y validación de instalación de extremo a extremo. |
