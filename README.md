@@ -2,73 +2,230 @@
 
 **Defensive Security Operations Center backend · Java 21 · Spring Boot**
 
-> **Project status:** `V0.2.5` Asset Audit Event Details is released. The asset registry supports optional exact `assetType` and `status` filters, bounded case-insensitive name search, and exact filtered totals. Per-asset audit history supports optional `eventType`, `from`, and `to` filters with safe validation, bounded pagination, and chronological ordering. A read-only lookup by event ID returns its ID, asset ID, action, and occurrence time while omitting actor identity and internal outcome data. Java 21 / Spring Boot, PostgreSQL/Flyway, provider-independent actor and proposed-role primitives, and fail-closed authorization remain the implemented foundation. No identity provider or sign-in flow is configured; Q-004 remains owner-pending. Event ingestion, detection, alerts, and incidents are not implemented.
+Sentinel SOC is a defensive backend and versioned REST API. The long-term goal is to receive authorized security events, normalize them, evaluate explainable detection rules, and support alert triage and incident investigation. The current product is an early foundation: as of **V0.2.5**, the implemented domain is a synthetic asset registry and its audit trail. It is not a complete SOC, SIEM, EDR, or XDR product, and it is not certified for production use.
 
-Sentinel SOC is a proposed defensive backend/API for authorized event ingestion and normalization, explainable rule-based detection, alert triage, incident investigation, and auditability. It is a portfolio project; it is not an enterprise SIEM, EDR, XDR, or production-certified SOC platform.
+The Angular console `sentinel-console` is a separate future project. This repository contains no frontend and does not depend on `sentinel-console` or other roadmap projects.
 
-This repository owns the backend and API. The future Angular + TypeScript console, `sentinel-console`, is a separate project. `telemetry-vault` and other roadmap projects are independent and are not runtime dependencies.
+## What is implemented
 
-## V1.0.0 target
+The application is a modular monolith: one Spring Boot process, one versioned HTTP API, and one PostgreSQL database. The current request flow is:
 
-Demonstrate a reproducible workflow using synthetic data: authorized source → validation/normalization → deterministic versioned rule evaluation → explainable alert → analyst triage → optional incident → audit evidence. The first release must be achievable by one developer and locally runnable without paid cloud services.
+```mermaid
+flowchart LR
+    Client[API client] --> Security[Spring Security<br/>authenticated principal and permissions]
+    Security --> Controllers[HTTP controllers and DTO validation]
+    Controllers --> Services[Application services]
+    Services --> AssetRepo[Asset JDBC repository]
+    Services --> AuditRepo[Audit JDBC repository]
+    AssetRepo --> PostgreSQL[(PostgreSQL<br/>Flyway-managed schema)]
+    AuditRepo --> PostgreSQL
+    Services -->|same transaction for asset changes| AuditRepo
+```
 
-The scope and acceptance criteria are proposals awaiting owner review. Ingestion volume, maximum event/batch sizes, retention, identity provider, deployment target, and repository license remain open decisions. See [open decisions](docs/06-open-decisions.md).
+Protected requests require a trusted upstream security adapter to provide a `SentinelPrincipal` and granted role authorities. This repository does **not** configure an identity provider, sign-in flow, token validation, or a production authentication adapter. The diagram describes the application boundary; it does not imply those external identity pieces are included.
 
-## Foundation architecture
+An asset mutation and its audit record share a database transaction:
 
-A modular monolith with a versioned REST API and PostgreSQL/Flyway is the implemented foundation. The asset API provides synthetic asset registration, bounded reads, active record updates, and deactivation with transactional audit entries. Its inventory listing supports exact `assetType` and `status` filters, bounded case-insensitive name search, deterministic pagination, and an exact filtered total. Per-asset audit history supports exact event filtering and inclusive UTC-normalized time bounds while preserving bounded pagination and chronological ordering. A read-only audit event lookup returns its ID, asset ID, action, and occurrence time under the existing asset-read permission. Provider-independent actor/role primitives do not provide authentication; an identity provider, event-domain behavior, external integration, and production deployment are not included. See the [asset query contract](docs/asset-inventory-query.md), [asset audit history scope](docs/asset-audit-history.md), [audit event detail contract](docs/asset-audit-event-details.md), [architecture overview](docs/architecture/overview.md), [technology baseline](docs/technology-baseline.md), and [ADRs](docs/adr/).
+```mermaid
+sequenceDiagram
+    actor Client
+    participant Security as Spring Security
+    participant API as AssetController
+    participant Service as AssetService
+    participant DB as PostgreSQL repositories
+    Client->>Security: Authenticated asset:manage request
+    Security->>API: Authorized request with SentinelPrincipal
+    API->>Service: register / update / deactivate plus actor ID
+    Service->>DB: Change asset and append audit entry
+    DB-->>Service: Commit both writes together
+    Service-->>Client: Safe asset response
+```
 
-## Getting started
+Asset reads and audit-history/event-detail reads use the existing `asset:read` permission. Audit history is bounded and chronologically ordered. The event-detail endpoint looks up one persisted event by UUID and returns only its ID, target asset ID, action, and occurrence time.
 
-Use Java 21 and the Maven Wrapper. Run `./mvnw clean verify` (Windows: `mvnw.cmd clean verify`). To start the local stack, copy `.env.example` to `.env`, set unique values for all three password variables, run `mvnw.cmd clean package`, then run `docker compose up --build`. The app and database ports bind to localhost; PostgreSQL data persists in a named volume. The PostgreSQL integration test uses Testcontainers and is skipped when Docker is unavailable. Read [repository instructions](AGENTS.md), [verification record](docs/verification-record.md), and the relevant documents under `docs/` before extending the foundation.
+## Architecture and package boundaries
 
-## Repository structure
+The package structure follows the code that exists today. The design documents also describe future modules, but those proposals are not implemented modules.
+
+| Package | Current responsibility |
+|---|---|
+| `asset.api` | Asset HTTP routes, request validation, and safe response DTOs. |
+| `asset.application` | Asset lifecycle orchestration, inventory filters, audit-history filters, pagination, and transaction boundaries. |
+| `asset.domain` | Asset state, asset/audit action types, and domain errors. |
+| `asset.infrastructure` | Parameterized JDBC persistence for assets and audit entries. |
+| `identity.application` | Resolves a stored actor UUID from an already trusted external issuer/subject pair; it is not an identity provider. |
+| `shared.security` | Principal/subject types, trusted-authority-to-permission mapping, request authorization, and safe authentication errors. |
+| `shared.web` | Request IDs and RFC 9457 Problem Details error responses. |
+| `health.api`, `health.application` | Public liveness and database readiness checks. |
+| `info.api`, `info.application` | Non-sensitive application name, version, and API base-path information. |
+| `shared.configuration` | Application properties and OpenAPI metadata configuration. |
+
+The current write flow is synchronous. There is no message broker or distributed transaction. `AssetService` coordinates repository calls; `AssetRepository` and `AuditEntryRepository` use `JdbcTemplate` with versioned Flyway migrations. Hibernate schema handling is set to `validate`; it does not create or update the production schema.
+
+## Technology stack
+
+Versions below reflect the current build and local container configuration, rather than the proposed values in the older planning baseline.
+
+| Technology | Current use |
+|---|---|
+| Java 21 | Application and test runtime; enforced by Maven. |
+| Spring Boot 4.1.2 | Application configuration, dependency management, packaging, and startup. |
+| Spring MVC | Versioned REST controllers and JSON HTTP handling. |
+| Spring Security | Stateless request authorization and permission checks. No identity provider or token adapter is configured. |
+| Jakarta Bean Validation | Request DTO and query-parameter boundary validation. |
+| PostgreSQL | Relational storage for actors, assets, and audit entries. Docker Compose uses `postgres:17-alpine`. |
+| Spring JDBC (`JdbcTemplate`) | Current asset and audit repository queries, including parameterized filters and event lookup. |
+| Flyway | Versioned schema migrations under `src/main/resources/db/migration`. |
+| Spring Data JPA / Hibernate | Present in the dependency set; Hibernate is configured to validate the migrated schema. Current feature repositories use JDBC. |
+| Spring Boot Actuator | Health infrastructure; public API checks are `/api/v1/health/live` and `/api/v1/health/ready`. |
+| Springdoc OpenAPI 3.2.0 | Runtime API description in enabled local/test profiles; the checked-in contract is `docs/api/openapi.yaml`. |
+| Maven Wrapper 3.10.2 | Reproducible build entry point (`mvnw` / `mvnw.cmd`). |
+| JUnit Jupiter, Spring Boot Test, Testcontainers | Unit, MVC/security, and PostgreSQL-backed integration tests. PostgreSQL integration tests require Docker; they are skipped when Docker is unavailable. |
+| Spotless 3.12.0 and Google Java Format 2.0.0 | Java formatting check in the Maven verification lifecycle. |
+| Docker Compose | Local PostgreSQL and application stack; CI also validates Compose and starts the stack. |
+
+The Maven dependency-management BOM supplies versions for dependencies not independently pinned in `pom.xml`.
+
+## Implemented capabilities through V0.2.5
+
+| Release | Implemented capability |
+|---|---|
+| `V0.2.0` | Provider-independent actor/role primitives and synthetic asset registry foundation. These primitives do not provide authentication. |
+| `V0.2.1` | Asset validation, active/inactive lifecycle, bounded reads, authorization boundaries, and transactional audit entries for registration, update, and deactivation. |
+| `V0.2.2` | Asset inventory filters for exact `assetType` and `status`, bounded case-insensitive literal name search, deterministic pagination, and exact filtered totals. |
+| `V0.2.3` | Read-only, bounded audit history for an existing asset. Responses expose action and occurrence time; ordering is chronological with a stable tie-breaker. |
+| `V0.2.4` | Optional `eventType`, `from`, and `to` audit-history filters. Date bounds are inclusive ISO-8601 date-times with offsets; filters combine before pagination. |
+| `V0.2.5` | Read-only lookup of one asset audit event by UUID, returning event ID, asset ID, action, and occurrence time. |
+
+### API routes
+
+The API base path is `/api/v1`.
+
+| Route | Access | Behavior |
+|---|---|---|
+| `GET /info` | Public | Returns non-sensitive application information. |
+| `GET /health/live` | Public | Reports process liveness. |
+| `GET /health/ready` | Public | Checks database connectivity and reports readiness. |
+| `GET /assets` | `asset:read` | Lists assets with optional `assetType`, `status`, and `search`, plus bounded `page`/`size`. |
+| `POST /assets` | `asset:manage` | Registers a synthetic asset and appends its audit entry transactionally. |
+| `GET /assets/{assetId}` | `asset:read` | Retrieves one asset. |
+| `PUT /assets/{assetId}` | `asset:manage` | Updates an active asset and appends its audit entry transactionally. |
+| `POST /assets/{assetId}/deactivate` | `asset:manage` | Deactivates an active asset and appends its audit entry transactionally. |
+| `GET /assets/{assetId}/audit-history` | `asset:read` | Reads bounded, filtered audit history with exact filtered totals. |
+| `GET /assets/audit-events/{eventId}` | `asset:read` | Reads safe details for one audit event; unknown IDs return `404 AUDIT_EVENT_NOT_FOUND`. |
+
+The asset inventory page range is 0–1000 and page size is 1–100. Audit history accepts the same bounds. The event-type filter accepts `ASSET_REGISTERED`, `ASSET_UPDATED`, and `ASSET_DEACTIVATED`. Invalid filters return a safe Problem Details response. See the [OpenAPI contract](docs/api/openapi.yaml) and [asset query](docs/asset-inventory-query.md), [audit history](docs/asset-audit-history.md), and [event detail](docs/asset-audit-event-details.md) contracts for exact semantics.
+
+## Security, authorization, and audit
+
+- Authorization is stateless, least-privilege, and deny-by-default. Unmatched routes are denied.
+- The current role mapper recognizes `ROLE_SENTINEL_SOC_ADMIN`, `ROLE_SENTINEL_SOC_ANALYST`, and `ROLE_SENTINEL_SOC_AUDITOR`. Administrators receive `asset:read` and `asset:manage`; analysts and auditors receive `asset:read`.
+- Those authorities must come from a trusted authentication adapter. No OIDC provider, sign-in UI, token validation, or role-claim integration is configured in this release.
+- Mutating asset operations append one of the existing successful actions (`ASSET_REGISTERED`, `ASSET_UPDATED`, `ASSET_DEACTIVATED`) in the same transaction as the asset change.
+- Audit rows reference the actor and target asset. The runtime PostgreSQL role is denied update, delete, and truncate privileges for audit entries. This is an append-only database permission boundary, not a claim of cryptographic or tamper-proof immutability.
+- Audit history responses expose only action and timestamp. Event details additionally expose event ID and target asset ID. Neither response exposes the actor UUID or outcome column.
+- Invalid input and domain failures use safe RFC 9457 Problem Details. Structured logs avoid including sensitive request payloads by default.
+- Liveness and readiness responses do not disclose database details; readiness checks connectivity only.
+
+See the [threat model](docs/security/threat-model.md), [verification checklist](docs/security/verification-checklist.md), and [open decisions](docs/06-open-decisions.md). These documents are planning and review artifacts; their presence is not a claim that every proposed control has been implemented or certified.
+
+## Run locally
+
+### Requirements
+
+- JDK 21.
+- Docker Engine/Desktop with Docker Compose for the simplest local run and PostgreSQL integration tests.
+- The Maven Wrapper is included; a global Maven installation is not required.
+
+### Start the application and database
+
+From PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+# Set unique local values for POSTGRES_ADMIN_PASSWORD, DB_PASSWORD, and DB_MIGRATION_PASSWORD in .env.
+.\mvnw.cmd clean package
+docker compose up --build
+```
+
+Or from Bash:
+
+```bash
+cp .env.example .env
+# Set unique local values for POSTGRES_ADMIN_PASSWORD, DB_PASSWORD, and DB_MIGRATION_PASSWORD in .env.
+./mvnw clean package
+docker compose up --build
+```
+
+The default application and PostgreSQL ports are `8080` and `5432`, bound to localhost. PostgreSQL data is stored in the named `sentinel-postgres-data` volume. Check public endpoints with:
+
+```text
+http://localhost:8080/api/v1/health/live
+http://localhost:8080/api/v1/health/ready
+http://localhost:8080/api/v1/info
+```
+
+Protected asset routes cannot be exercised as a signed-in user until a trusted authentication adapter supplies the required principal and role authorities. Starting the local stack does not configure a login or issue credentials. Stop the stack with `docker compose down`; this keeps the named database volume.
+
+### Run verification
+
+```powershell
+.\mvnw.cmd clean verify
+```
+
+```bash
+./mvnw clean verify
+```
+
+This compiles with Java 21, runs unit and MVC/security tests, runs PostgreSQL/Testcontainers integration tests when Docker is available, packages the application, and checks Java formatting. When Docker is not available, the PostgreSQL integration tests are skipped; do not treat skipped integration tests as passed. GitHub Actions runs Maven verification, validates the Compose configuration, and starts the application with PostgreSQL.
+
+## Repository map
 
 ```text
 .
-├── .github/workflows/ci.yml
-├── .mvn/
-├── AGENTS.md
-├── CHANGELOG.md
+├── .github/workflows/ci.yml       # Maven, Compose, and startup verification
+├── .mvn/                          # Maven Wrapper configuration
+├── docker/postgres/               # Local database role initialization
+├── docs/                          # Architecture, API, security, roadmap, and evidence
+├── prompts/                       # Engineering task prompts
+├── src/main/java/io/sentinel/soc/
+│   ├── asset/{api,application,domain,infrastructure}/
+│   ├── health/{api,application}/
+│   ├── identity/application/
+│   ├── info/{api,application}/
+│   └── shared/{configuration,security,web}/
+├── src/main/resources/db/migration/ # Flyway schema history
+├── src/test/java/io/sentinel/soc/   # Unit, MVC, security, PostgreSQL tests
 ├── Dockerfile
-├── README.md
 ├── compose.yaml
-├── docker/postgres/init-roles.sh
-├── mvnw / mvnw.cmd
 ├── pom.xml
-├── docs/
-│   ├── 00-project-charter.md
-│   ├── 01-product-scope.md
-│   ├── 02-functional-requirements.md
-│   ├── 03-quality-and-security.md
-│   ├── 04-architecture-hypothesis.md
-│   ├── 05-versioning-and-roadmap.md
-│   ├── 06-open-decisions.md
-│   ├── adr/
-│   ├── api/
-│   ├── architecture/
-│   ├── backlog.md
-│   ├── asset-inventory-query.md
-│   ├── asset-audit-history.md
-│   ├── asset-audit-event-details.md
-│   ├── diagnosis.md
-│   ├── verification-record.md
-│   ├── implementation-roadmap.md
-│   ├── security/
-│   └── technology-baseline.md
-├── prompts/CODEX_MASTER_PROMPT.md
-└── src/
-    ├── main/java/io/sentinel/soc/
-    ├── main/resources/
-    └── test/java/io/sentinel/soc/
+├── mvnw / mvnw.cmd
+├── README.md
+└── README.es.md
 ```
 
-## Engineering principles
+## Current limits and V1.0.0 direction
 
-- Defensive, authorized use only; synthetic demo data.
-- Clear module ownership and auditable actions.
-- Validate security controls with tests and evidence; do not claim certification without it.
-- Keep technical content in English. This README is intentionally bilingual and synchronized.
+The current release is a small asset and audit foundation. It does **not** implement event ingestion, source registry, event normalization, detection rules, alerts, incident workflows, a frontend, external integrations, or production deployment. No authentication provider is configured. Repository license, identity provider, event volume/size limits, retention, and deployment target remain open decisions; see [Q-004 and the decision register](docs/06-open-decisions.md).
+
+The following is the proposed roadmap, not delivered functionality:
+
+| Milestone | Proposed next capability |
+|---|---|
+| `V0.3.0` | Authorized synthetic event source, bounded ingestion, validation/normalization, and idempotency. |
+| `V0.4.0` | Versioned deterministic detection rules and explainable match evidence. |
+| `V0.5.0` | Alert creation, lifecycle, and authorized triage. |
+| `V0.6.0` | Basic incident workflow, links, notes, timeline, and authorized audit queries. |
+| `V0.7.0` | Operational metrics, retention decisions, and backup/restore guidance. |
+| `V0.8.0` | Security and performance hardening based on measured behavior and threat review. |
+| `V0.9.0` | Release-candidate contract and end-to-end installation validation. |
+| `V1.0.0` | Stable release only after owner-approved requirements and verification evidence pass. |
+
+See the [implementation roadmap](docs/implementation-roadmap.md), [project scope](docs/01-product-scope.md), and [verification record](docs/verification-record.md). Roadmap diagrams and module descriptions are proposals unless explicitly marked implemented.
+
+## License and language
+
+No repository license has been selected. Technical source, API contracts, and engineering documentation are maintained in English. This README contains the complete English guide first and the Spanish translation under `## Español`.
 
 ---
 
@@ -78,70 +235,227 @@ Use Java 21 and the Maven Wrapper. Run `./mvnw clean verify` (Windows: `mvnw.cmd
 
 **Backend defensivo de Centro de Operaciones de Seguridad · Java 21 · Spring Boot**
 
-> **Estado del proyecto:** `V0.2.5` Detalles de Eventos de Auditoría de Activos está publicado. El registro admite filtros opcionales exactos `assetType` y `status`, búsqueda de nombres acotada sin distinción entre mayúsculas y minúsculas y totales filtrados exactos. El historial de cada activo admite filtros opcionales `eventType`, `from` y `to` con validación segura, paginación acotada y orden cronológico. Una consulta de solo lectura por ID de evento devuelve su ID, el ID del activo, la acción y la hora de ocurrencia, y omite la identidad del actor y los datos internos del resultado. Java 21 / Spring Boot, PostgreSQL/Flyway, primitivas independientes del proveedor para actores y roles propuestos, y autorización de rechazo predeterminado siguen siendo la base implementada. No hay proveedor de identidad ni flujo de inicio de sesión configurado; Q-004 sigue pendiente del propietario. Aún no están implementadas la ingesta de eventos, detección, alertas ni incidentes.
+Sentinel SOC es un backend defensivo y una API REST versionada. El objetivo a largo plazo es recibir eventos de seguridad autorizados, normalizarlos, evaluar reglas de detección explicables y permitir la clasificación de alertas y la investigación de incidentes. El producto actual es una base inicial: en **V0.2.5**, el dominio implementado es un registro sintético de activos y su historial de auditoría. No es un SOC, SIEM, EDR o XDR completo ni está certificado para uso en producción.
 
-Sentinel SOC es un backend/API defensivo propuesto para recibir y normalizar eventos autorizados, aplicar detecciones explicables basadas en reglas, clasificar alertas, investigar incidentes y mantener auditoría. Es un proyecto de portafolio; no es una plataforma SIEM, EDR, XDR empresarial ni un SOC certificado para producción.
+La consola Angular `sentinel-console` es un proyecto futuro separado. Este repositorio no contiene frontend y no depende de `sentinel-console` ni de otros proyectos de la hoja de ruta.
 
-Este repositorio contiene el backend y la API. La futura consola Angular + TypeScript, `sentinel-console`, es un proyecto separado. `telemetry-vault` y otros proyectos de la hoja de ruta son independientes y no son dependencias de ejecución.
+## Qué está implementado
 
-## Objetivo V1.0.0
+La aplicación es un monolito modular: un proceso Spring Boot, una API HTTP versionada y una base de datos PostgreSQL. El flujo actual de una solicitud es:
 
-Demostrar un flujo reproducible con datos sintéticos: fuente autorizada → validación/normalización → evaluación determinista de reglas versionadas → alerta explicable → clasificación por analistas → incidente opcional → evidencia de auditoría. La primera versión debe ser alcanzable para una persona y ejecutarse localmente sin servicios pagos en la nube.
+```mermaid
+flowchart LR
+    Client[Cliente API] --> Security[Spring Security<br/>principal autenticado y permisos]
+    Security --> Controllers[Controladores HTTP y validación de DTO]
+    Controllers --> Services[Servicios de aplicación]
+    Services --> AssetRepo[Repositorio JDBC de activos]
+    Services --> AuditRepo[Repositorio JDBC de auditoría]
+    AssetRepo --> PostgreSQL[(PostgreSQL<br/>esquema administrado por Flyway)]
+    AuditRepo --> PostgreSQL
+    Services -->|misma transacción para cambios de activos| AuditRepo
+```
 
-El alcance y los criterios de aceptación son propuestas pendientes de revisión del propietario. El volumen de ingesta, tamaños máximos de eventos/lotes, retención, proveedor de identidad, destino de despliegue y licencia del repositorio siguen abiertos. Consulta las [decisiones abiertas](docs/06-open-decisions.md).
+Las solicitudes protegidas requieren que un adaptador de seguridad confiable proporcione un `SentinelPrincipal` y autoridades de rol concedidas. Este repositorio **no** configura proveedor de identidad, inicio de sesión, validación de tokens ni un adaptador de autenticación para producción. El diagrama representa el límite de la aplicación; no implica que esas piezas externas estén incluidas.
 
-## Arquitectura de la base
+La modificación de un activo y su registro de auditoría comparten una transacción de base de datos:
 
-La base implementada usa un monolito modular con API REST versionada y PostgreSQL/Flyway. La API de activos permite registrar activos sintéticos, realizar lecturas acotadas, actualizar registros activos y desactivarlos con entradas de auditoría transaccionales. El listado del inventario admite filtros exactos `assetType` y `status`, búsqueda de nombres acotada sin distinguir mayúsculas y minúsculas, paginación determinista y un total filtrado exacto. El historial de auditoría por activo admite filtros exactos de evento y límites de tiempo inclusivos normalizados a UTC, conservando la paginación acotada y el orden cronológico. La consulta de solo lectura de un evento de auditoría devuelve su ID, el ID del activo, la acción y la hora de ocurrencia con el permiso existente de lectura de activos. Las primitivas independientes del proveedor para actores/roles no proporcionan autenticación; no se incluyen proveedor de identidad, comportamiento de dominio de eventos, integraciones externas ni despliegue de producción. Consulta el [contrato de consultas de activos](docs/asset-inventory-query.md), el [alcance del historial de auditoría de activos](docs/asset-audit-history.md), el [contrato de detalles de eventos de auditoría](docs/asset-audit-event-details.md), el [resumen de arquitectura](docs/architecture/overview.md), la [base tecnológica](docs/technology-baseline.md) y los [ADR](docs/adr/).
+```mermaid
+sequenceDiagram
+    actor Client as Cliente
+    participant Security as Spring Security
+    participant API as AssetController
+    participant Service as AssetService
+    participant DB as Repositorios PostgreSQL
+    Client->>Security: Solicitud asset:manage autenticada
+    Security->>API: Solicitud autorizada con SentinelPrincipal
+    API->>Service: register / update / deactivate más ID del actor
+    Service->>DB: Cambiar activo y agregar registro de auditoría
+    DB-->>Service: Confirmar ambas escrituras juntas
+    Service-->>Client: Respuesta segura del activo
+```
 
-## Cómo empezar
+Las lecturas de activos, el historial y los detalles de eventos usan el permiso existente `asset:read`. El historial está acotado y ordenado cronológicamente. El endpoint de detalles busca un evento persistido por UUID y devuelve solo su ID, el ID del activo objetivo, la acción y la hora de ocurrencia.
 
-Usa Java 21 y Maven Wrapper. Ejecuta `./mvnw clean verify` (Windows: `mvnw.cmd clean verify`). Para iniciar el entorno local, copia `.env.example` a `.env`, establece valores únicos para las tres variables de contraseña, ejecuta `mvnw.cmd clean package` y luego `docker compose up --build`. Los puertos de la aplicación y la base de datos se enlazan a localhost; los datos de PostgreSQL persisten en un volumen con nombre. La prueba de integración PostgreSQL usa Testcontainers y se omite cuando Docker no está disponible. Antes de ampliar la base, lee las [instrucciones del repositorio](AGENTS.md), el [registro de verificación](docs/verification-record.md) y los documentos pertinentes de `docs/`.
+## Arquitectura y límites de paquetes
 
-## Estructura del repositorio
+La estructura de paquetes refleja el código existente. Los documentos de diseño también describen módulos futuros, pero esas propuestas no son módulos implementados.
+
+| Paquete | Responsabilidad actual |
+|---|---|
+| `asset.api` | Rutas HTTP de activos, validación de solicitudes y DTO de respuesta seguros. |
+| `asset.application` | Orquestación del ciclo de vida de activos, filtros, paginación y límites transaccionales. |
+| `asset.domain` | Estado de activos, acciones de auditoría y errores de dominio. |
+| `asset.infrastructure` | Persistencia JDBC parametrizada de activos y entradas de auditoría. |
+| `identity.application` | Resuelve un UUID de actor a partir de un emisor/sujeto externo ya confiable; no es un proveedor de identidad. |
+| `shared.security` | Tipos de principal/sujeto, mapeo de autoridades confiables a permisos, autorización y errores seguros. |
+| `shared.web` | Identificadores de solicitud y respuestas de error Problem Details RFC 9457. |
+| `health.api`, `health.application` | Comprobaciones públicas de actividad y disponibilidad de la base de datos. |
+| `info.api`, `info.application` | Nombre, versión y ruta base de API no sensibles. |
+| `shared.configuration` | Propiedades de la aplicación y configuración de metadatos OpenAPI. |
+
+El flujo de escritura actual es síncrono. No hay broker de mensajes ni transacción distribuida. `AssetService` coordina las llamadas a los repositorios; `AssetRepository` y `AuditEntryRepository` usan `JdbcTemplate` con migraciones versionadas de Flyway. Hibernate está configurado en modo `validate`; no crea ni actualiza el esquema de producción.
+
+## Tecnologías
+
+Las versiones siguientes reflejan la compilación y la configuración de contenedores actuales, no los valores propuestos en el documento de planificación anterior.
+
+| Tecnología | Uso actual |
+|---|---|
+| Java 21 | Runtime de la aplicación y las pruebas; Maven lo exige. |
+| Spring Boot 4.1.2 | Configuración de aplicación, gestión de dependencias, empaquetado e inicio. |
+| Spring MVC | Controladores REST versionados y manejo HTTP/JSON. |
+| Spring Security | Autorización de solicitudes sin estado y comprobación de permisos. No hay proveedor de identidad ni adaptador de tokens configurado. |
+| Jakarta Bean Validation | Validación en el límite para DTO de solicitudes y parámetros. |
+| PostgreSQL | Almacenamiento relacional de actores, activos y auditoría. Docker Compose usa `postgres:17-alpine`. |
+| Spring JDBC (`JdbcTemplate`) | Consultas actuales de activos y auditoría, incluidos filtros parametrizados y consulta por ID de evento. |
+| Flyway | Migraciones versionadas en `src/main/resources/db/migration`. |
+| Spring Data JPA / Hibernate | Incluidos en las dependencias; Hibernate valida el esquema migrado. Los repositorios actuales de estas funciones usan JDBC. |
+| Spring Boot Actuator | Infraestructura de salud; las comprobaciones públicas son `/api/v1/health/live` y `/api/v1/health/ready`. |
+| Springdoc OpenAPI 3.2.0 | Descripción de API en runtime en perfiles local/test; el contrato versionado está en `docs/api/openapi.yaml`. |
+| Maven Wrapper 3.10.2 | Punto de entrada de compilación reproducible (`mvnw` / `mvnw.cmd`). |
+| JUnit Jupiter, Spring Boot Test, Testcontainers | Pruebas unitarias, MVC/seguridad e integración con PostgreSQL. Las pruebas de integración requieren Docker y se omiten si no está disponible. |
+| Spotless 3.12.0 y Google Java Format 2.0.0 | Comprobación de formato Java en el ciclo de verificación Maven. |
+| Docker Compose | Entorno local de PostgreSQL y aplicación; CI también valida Compose e inicia el stack. |
+
+El BOM de gestión de dependencias de Maven proporciona las versiones de las dependencias que no están fijadas por separado en `pom.xml`.
+
+## Funcionalidades implementadas hasta V0.2.5
+
+| Versión | Capacidad implementada |
+|---|---|
+| `V0.2.0` | Primitivas independientes del proveedor para actores/roles y base del registro sintético de activos. Estas primitivas no proporcionan autenticación. |
+| `V0.2.1` | Validación de activos, ciclo activo/inactivo, lecturas acotadas, límites de autorización y auditoría transaccional para registro, actualización y desactivación. |
+| `V0.2.2` | Filtros exactos `assetType` y `status`, búsqueda literal acotada sin distinguir mayúsculas/minúsculas, paginación determinista y totales filtrados exactos. |
+| `V0.2.3` | Historial de auditoría de solo lectura y acotado para un activo existente. Las respuestas exponen acción y hora; el orden es cronológico con desempate estable. |
+| `V0.2.4` | Filtros opcionales `eventType`, `from` y `to` para el historial. Los límites son inclusivos y usan fecha/hora ISO-8601 con desplazamiento; se aplican antes de paginar. |
+| `V0.2.5` | Consulta de solo lectura de un evento de auditoría de activo por UUID, que devuelve ID de evento, ID de activo, acción y hora. |
+
+### Rutas API
+
+La ruta base de la API es `/api/v1`.
+
+| Ruta | Acceso | Comportamiento |
+|---|---|---|
+| `GET /info` | Público | Devuelve información no sensible de la aplicación. |
+| `GET /health/live` | Público | Informa si el proceso está activo. |
+| `GET /health/ready` | Público | Comprueba la conexión a la base de datos e informa disponibilidad. |
+| `GET /assets` | `asset:read` | Lista activos con filtros opcionales `assetType`, `status` y `search`, además de `page`/`size` acotados. |
+| `POST /assets` | `asset:manage` | Registra un activo sintético y agrega su auditoría en la misma transacción. |
+| `GET /assets/{assetId}` | `asset:read` | Consulta un activo. |
+| `PUT /assets/{assetId}` | `asset:manage` | Actualiza un activo activo y agrega su auditoría en la misma transacción. |
+| `POST /assets/{assetId}/deactivate` | `asset:manage` | Desactiva un activo activo y agrega su auditoría en la misma transacción. |
+| `GET /assets/{assetId}/audit-history` | `asset:read` | Consulta historial acotado y filtrado con totales exactos. |
+| `GET /assets/audit-events/{eventId}` | `asset:read` | Consulta detalles seguros de un evento; un ID desconocido devuelve `404 AUDIT_EVENT_NOT_FOUND`. |
+
+El rango de páginas del inventario es 0–1000 y el tamaño es 1–100. El historial usa los mismos límites. El filtro de tipo de evento acepta `ASSET_REGISTERED`, `ASSET_UPDATED` y `ASSET_DEACTIVATED`. Los filtros inválidos devuelven una respuesta Problem Details segura. Consulta el [contrato OpenAPI](docs/api/openapi.yaml) y los contratos de [consulta de activos](docs/asset-inventory-query.md), [historial de auditoría](docs/asset-audit-history.md) y [detalles de evento](docs/asset-audit-event-details.md) para conocer la semántica exacta.
+
+## Seguridad, autorización y auditoría
+
+- La autorización es sin estado, de mínimo privilegio y de rechazo predeterminado. Las rutas no reconocidas se deniegan.
+- El mapeador reconoce `ROLE_SENTINEL_SOC_ADMIN`, `ROLE_SENTINEL_SOC_ANALYST` y `ROLE_SENTINEL_SOC_AUDITOR`. Los administradores reciben `asset:read` y `asset:manage`; analistas y auditores reciben `asset:read`.
+- Esas autoridades deben provenir de un adaptador de autenticación confiable. Esta versión no configura OIDC, pantalla de inicio, validación de tokens ni integración de roles con claims.
+- Las operaciones de escritura agregan una acción exitosa (`ASSET_REGISTERED`, `ASSET_UPDATED`, `ASSET_DEACTIVATED`) en la misma transacción que el cambio del activo.
+- Los registros de auditoría guardan referencias al actor y al activo objetivo. El rol PostgreSQL de runtime no puede actualizarlos, eliminarlos ni truncarlos. Este límite de permisos no constituye una afirmación de inmutabilidad criptográfica o inviolable.
+- El historial solo expone acción y hora. Los detalles del evento también exponen ID del evento e ID del activo objetivo. Ninguna respuesta expone el UUID del actor ni la columna de resultado.
+- Los errores de validación y dominio usan Problem Details seguro según RFC 9457. Los logs estructurados evitan incluir payloads sensibles por defecto.
+- Las respuestas de actividad y disponibilidad no revelan detalles de la base de datos; disponibilidad solo comprueba conectividad.
+
+Consulta el [modelo de amenazas](docs/security/threat-model.md), la [lista de verificación de seguridad](docs/security/verification-checklist.md) y las [decisiones abiertas](docs/06-open-decisions.md). Estos documentos son artefactos de planificación y revisión; su existencia no significa que todos los controles propuestos estén implementados o certificados.
+
+## Ejecutar localmente
+
+### Requisitos
+
+- JDK 21.
+- Docker Engine/Desktop con Docker Compose para la ejecución local más sencilla y las pruebas de integración PostgreSQL.
+- El repositorio incluye Maven Wrapper; no se requiere instalación global de Maven.
+
+### Iniciar la aplicación y la base de datos
+
+En PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+# Asigna valores locales únicos a POSTGRES_ADMIN_PASSWORD, DB_PASSWORD y DB_MIGRATION_PASSWORD en .env.
+.\mvnw.cmd clean package
+docker compose up --build
+```
+
+O en Bash:
+
+```bash
+cp .env.example .env
+# Asigna valores locales únicos a POSTGRES_ADMIN_PASSWORD, DB_PASSWORD y DB_MIGRATION_PASSWORD en .env.
+./mvnw clean package
+docker compose up --build
+```
+
+Los puertos predeterminados de la aplicación y PostgreSQL son `8080` y `5432`, enlazados a localhost. Los datos de PostgreSQL se guardan en el volumen con nombre `sentinel-postgres-data`. Comprueba las rutas públicas en:
+
+```text
+http://localhost:8080/api/v1/health/live
+http://localhost:8080/api/v1/health/ready
+http://localhost:8080/api/v1/info
+```
+
+Las rutas protegidas de activos no se pueden usar como usuario autenticado hasta que un adaptador de autenticación confiable proporcione el principal y las autoridades necesarias. Iniciar el stack local no configura un acceso ni crea credenciales. Detén el stack con `docker compose down`; el volumen de la base de datos se conserva.
+
+### Ejecutar la verificación
+
+```powershell
+.\mvnw.cmd clean verify
+```
+
+```bash
+./mvnw clean verify
+```
+
+El comando compila con Java 21, ejecuta pruebas unitarias y MVC/seguridad, ejecuta pruebas de integración PostgreSQL/Testcontainers si Docker está disponible, empaqueta la aplicación y verifica el formato Java. Si Docker no está disponible, las pruebas PostgreSQL se omiten; no deben considerarse aprobadas. GitHub Actions ejecuta Maven, valida la configuración de Compose e inicia la aplicación con PostgreSQL.
+
+## Mapa del repositorio
 
 ```text
 .
-├── .github/workflows/ci.yml
-├── .mvn/
-├── AGENTS.md
-├── CHANGELOG.md
+├── .github/workflows/ci.yml       # Verificación Maven, Compose e inicio
+├── .mvn/                          # Configuración de Maven Wrapper
+├── docker/postgres/               # Inicialización de roles de base local
+├── docs/                          # Arquitectura, API, seguridad, hoja de ruta y evidencia
+├── prompts/                       # Prompts de ingeniería
+├── src/main/java/io/sentinel/soc/
+│   ├── asset/{api,application,domain,infrastructure}/
+│   ├── health/{api,application}/
+│   ├── identity/application/
+│   ├── info/{api,application}/
+│   └── shared/{configuration,security,web}/
+├── src/main/resources/db/migration/ # Historial del esquema Flyway
+├── src/test/java/io/sentinel/soc/   # Pruebas unitarias, MVC, seguridad y PostgreSQL
 ├── Dockerfile
-├── README.md
 ├── compose.yaml
-├── docker/postgres/init-roles.sh
-├── mvnw / mvnw.cmd
 ├── pom.xml
-├── docs/
-│   ├── 00-project-charter.md
-│   ├── 01-product-scope.md
-│   ├── 02-functional-requirements.md
-│   ├── 03-quality-and-security.md
-│   ├── 04-architecture-hypothesis.md
-│   ├── 05-versioning-and-roadmap.md
-│   ├── 06-open-decisions.md
-│   ├── adr/
-│   ├── api/
-│   ├── architecture/
-│   ├── backlog.md
-│   ├── asset-inventory-query.md
-│   ├── asset-audit-history.md
-│   ├── asset-audit-event-details.md
-│   ├── diagnosis.md
-│   ├── verification-record.md
-│   ├── implementation-roadmap.md
-│   ├── security/
-│   └── technology-baseline.md
-├── prompts/CODEX_MASTER_PROMPT.md
-└── src/
-    ├── main/java/io/sentinel/soc/
-    ├── main/resources/
-    └── test/java/io/sentinel/soc/
+├── mvnw / mvnw.cmd
+├── README.md
+└── README.es.md
 ```
 
-## Principios de ingeniería
+## Límites actuales y dirección hacia V1.0.0
 
-- Uso defensivo y autorizado; datos sintéticos para demostraciones.
-- Límites modulares claros y acciones auditables.
-- Validar los controles de seguridad mediante pruebas y evidencia; no afirmar certificaciones sin respaldo.
-- El contenido técnico se escribe en inglés. Este README es intencionalmente bilingüe y sincronizado.
+La versión actual es una base pequeña de activos y auditoría. **No** implementa ingesta de eventos, registro de fuentes, normalización de eventos, reglas de detección, alertas, flujos de incidentes, frontend, integraciones externas ni despliegue de producción. No hay proveedor de autenticación configurado. La licencia, el proveedor de identidad, los límites de volumen/tamaño de eventos, la retención y el destino de despliegue siguen abiertos; consulta [Q-004 y el registro de decisiones](docs/06-open-decisions.md).
+
+La siguiente hoja de ruta es propuesta, no funcionalidad entregada:
+
+| Versión | Capacidad propuesta |
+|---|---|
+| `V0.3.0` | Fuente sintética autorizada, ingesta acotada, validación/normalización e idempotencia. |
+| `V0.4.0` | Reglas de detección deterministas y versionadas, con evidencia explicable. |
+| `V0.5.0` | Creación, ciclo de vida y clasificación autorizada de alertas. |
+| `V0.6.0` | Flujo básico de incidentes, relaciones, notas, cronología y consultas autorizadas de auditoría. |
+| `V0.7.0` | Métricas operativas, decisiones de retención e instrucciones de respaldo/restauración. |
+| `V0.8.0` | Fortalecimiento de seguridad y rendimiento basado en mediciones y revisión de amenazas. |
+| `V0.9.0` | Contrato candidato a release y validación de instalación de extremo a extremo. |
+| `V1.0.0` | Versión estable solo cuando se cumplan los requisitos aprobados por el propietario y su evidencia de verificación. |
+
+Consulta la [hoja de ruta de implementación](docs/implementation-roadmap.md), el [alcance del proyecto](docs/01-product-scope.md) y el [registro de verificación](docs/verification-record.md). Los diagramas y descripciones de módulos de la hoja de ruta son propuestas salvo que se indiquen explícitamente como implementados.
+
+## Licencia e idioma
+
+No se ha seleccionado una licencia para el repositorio. El código fuente, los contratos API y la documentación de ingeniería se mantienen en inglés. El README raíz contiene primero la guía completa en inglés y luego su traducción bajo `## Español`.
