@@ -14,6 +14,10 @@ Stabilize the existing synthetic asset registry through focused API, validation,
 - Assets have no external identifiers or secrets. Inactive assets cannot be updated or deactivated again; deletion and reactivation are not supported.
 - Asset read/manage permissions are proposed in Q-016. A trusted authentication adapter and identity provider are not configured; Q-004 remains owner-pending.
 
+## V0.3.0 validation follow-up
+
+The current request and domain length checks use Java `String.length()`, which counts UTF-16 code units. PostgreSQL `VARCHAR(n)` and the OpenAPI `maxLength` contract count Unicode code points. This safely rejects some otherwise valid names/descriptions containing supplementary Unicode characters. Align request and domain validation with code-point limits while retaining the existing 128-character name and 1000-character description limits.
+
 ## Scope and exclusions
 
 This milestone may correct proven contract, boundary-validation, pagination, lifecycle, query-index, audit, authorization, or verification gaps in the existing registry. Preserve the current routes unless compatibility evidence justifies a documented migration.
