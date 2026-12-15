@@ -108,3 +108,10 @@ Date: 2026-12-05
 - No `pom.xml`, Maven wrapper, application source, or installed Maven/Gradle command is present. Application compilation and runtime tests were not performed.
 - No diagram renderer, penetration test, dependency scan, or full security scan was run. No application-build or security assurance is claimed.
 - Spring Boot compatibility and OWASP ASVS 5.0.0 references are recorded in `docs/technology-baseline.md` and `docs/security/verification-checklist.md`; proposed versions and choices remain subject to owner decisions and implementation compatibility checks.
+
+## V0.3.0 asset registry validation and lifecycle query — 2026-12-15
+
+- Starting point was clean `main` at `33faa2c`; `origin` is the official `https://github.com/OAlexProgramerO/sentinel-soc.git`. The existing inventory `status` filter already supported exact `ACTIVE` and `INACTIVE` values, and lifecycle/state/query tests were already present. No duplicate filter implementation was added.
+- Implemented a small asset-module improvement: name and description lengths now count Unicode code points rather than Java UTF-16 code units, aligning API validation with PostgreSQL `VARCHAR` and OpenAPI `maxLength`. Added unit, MVC, and PostgreSQL integration boundary coverage, plus an integration assertion that deactivation moves an asset from the ACTIVE query to the INACTIVE query.
+- Java 21 `mvnw.cmd clean verify` passed on the release candidate: 160 tests, 0 failures, 0 errors; 21 Docker-dependent PostgreSQL tests skipped locally because Docker is unavailable. Spotless and packaging passed. Hosted CI, annotated tag, and GitHub Release are pending.
+- Q-018 remains owner-pending. No source registration, ingestion, credentials, ingestion identity, detection, or alert functionality was implemented.
