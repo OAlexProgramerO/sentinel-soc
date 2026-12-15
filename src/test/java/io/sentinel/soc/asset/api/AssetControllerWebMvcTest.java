@@ -580,6 +580,67 @@ class AssetControllerWebMvcTest {
   }
 
   @Test
+  void acceptsMaximumUnicodeCodePointLengthsAtTheHttpBoundary() throws Exception {
+    String name = "😀".repeat(128);
+    String description = "🛰".repeat(1000);
+    Instant now = Instant.parse("2026-12-08T17:00:00Z");
+    Asset asset =
+        new Asset(
+            UUID.randomUUID(),
+            name,
+            AssetType.SERVER,
+            description,
+            AssetStatus.ACTIVE,
+            now,
+            now);
+    given(assetService.register(name, AssetType.SERVER, description, actorId)).willReturn(asset);
+    String requestBody =
+        "{\"name\":\"" + name + "\",\"assetType\":\"SERVER\",\"description\":\"" + description + "\"}";
+
+    mockMvc
+        .perform(
+            post("/api/v1/assets")
+                .with(authentication(SentinelRole.ASSET_MANAGE))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestBody))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.id").value(asset.id().toString()));
+
+    verify(assetService).register(name, AssetType.SERVER, description, actorId);
+  }
+
+  @Test
+  void rejectsAssetNameAboveUnicodeCodePointLimitBeforeServiceCall() throws Exception {
+    mockMvc
+        .perform(
+            post("/api/v1/assets")
+                .with(authentication(SentinelRole.ASSET_MANAGE))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"" + "😀".repeat(129) + "\",\"assetType\":\"SERVER\"}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+
+    verifyNoInteractions(assetService);
+  }
+
+  @Test
+  void rejectsAssetDescriptionAboveUnicodeCodePointLimitBeforeServiceCall() throws Exception {
+    mockMvc
+        .perform(
+            post("/api/v1/assets")
+                .with(authentication(SentinelRole.ASSET_MANAGE))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"name\":\"Server\",\"assetType\":\"SERVER\",\"description\":\""
+                        + "🛰".repeat(1001)
+                        + "\"}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+
+    verifyNoInteractions(assetService);
+  }
+
+  @Test
   void administratorCanReplaceEditableFieldsOfAnActiveAsset() throws Exception {
     UUID assetId = UUID.randomUUID();
     given(
