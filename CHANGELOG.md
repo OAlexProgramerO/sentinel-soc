@@ -13,7 +13,7 @@ Asset registry validation and lifecycle query release.
 
 ### Validation
 
-- Java 21 `mvnw.cmd clean verify` passed locally on the release candidate: 160 tests, 0 failures, 0 errors, and 21 Docker-dependent PostgreSQL tests skipped because Docker is unavailable locally. Hosted CI verification is pending.
+- Java 21 `mvnw.cmd clean verify` passed locally: 160 tests, 0 failures, 0 errors, and 21 Docker-dependent PostgreSQL tests skipped because Docker is unavailable locally. Hosted [GitHub Actions run 49664263581](https://github.com/OAlexProgramerO/sentinel-soc/actions/runs/49664263581) passed all 160 tests, including the PostgreSQL integration tests.
 - Source registration, event ingestion, and detection remain out of scope; decision Q-018 remains owner-pending.
 
 ## [0.2.5] - 2026-12-13

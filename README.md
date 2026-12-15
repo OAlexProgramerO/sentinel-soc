@@ -218,7 +218,6 @@ The following is the proposed roadmap, not delivered functionality:
 
 | Milestone | Proposed next capability |
 |---|---|
-| `V0.3.0` | Released asset registry validation improvement. Source registration and ingestion are not implemented; Q-018 remains owner-pending. |
 | `V0.4.0` | Versioned deterministic detection rules and explainable match evidence. |
 | `V0.5.0` | Alert creation, lifecycle, and authorized triage. |
 | `V0.6.0` | Basic incident workflow, links, notes, timeline, and audit views for future incident/event capabilities. |
@@ -457,7 +456,6 @@ La siguiente hoja de ruta es propuesta, no funcionalidad entregada:
 
 | Versión | Capacidad propuesta |
 |---|---|
-| `V0.3.0` | Mejora publicada de validación del registro de activos. El registro de fuentes y la ingesta no están implementados; Q-018 sigue pendiente de aprobación del propietario. |
 | `V0.4.0` | Reglas de detección deterministas y versionadas, con evidencia explicable. |
 | `V0.5.0` | Creación, ciclo de vida y clasificación autorizada de alertas. |
 | `V0.6.0` | Flujo básico de incidentes, relaciones, notas, cronología y vistas de auditoría para futuras capacidades de incidentes/eventos. |
