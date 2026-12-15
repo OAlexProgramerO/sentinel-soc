@@ -17,13 +17,17 @@ public record Asset(
       throw new IllegalArgumentException(
           "Asset identity, type, status, and timestamps are required.");
     }
-    if (name == null || name.isBlank() || name.length() > 128 || hasControlCharacters(name)) {
+    if (name == null
+        || name.isBlank()
+        || name.codePointCount(0, name.length()) > 128
+        || hasControlCharacters(name)) {
       throw new IllegalArgumentException("Asset name is invalid.");
     }
     name = name.strip();
     if (description != null) {
       description = description.strip();
-      if (description.length() > 1000 || hasControlCharacters(description)) {
+      if (description.codePointCount(0, description.length()) > 1000
+          || hasControlCharacters(description)) {
         throw new IllegalArgumentException("Asset description is invalid.");
       }
     }
