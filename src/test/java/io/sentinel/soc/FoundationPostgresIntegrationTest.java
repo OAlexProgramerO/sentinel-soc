@@ -694,6 +694,24 @@ class FoundationPostgresIntegrationTest {
   }
 
   @Test
+  void persistsAssetFieldsAtUnicodeCodePointLimits() {
+    UUID actorId =
+        actorIdentityService.resolveActorId(
+            new ExternalSubject(URI.create("https://identity.example.test"), "unicode-asset-fields"));
+    String name = "😀".repeat(128);
+    String description = "🛰".repeat(1000);
+
+    Asset registered = assetService.register(name, AssetType.SERVER, description, actorId);
+    Asset persisted = assetRepository.findById(registered.id()).orElseThrow();
+
+    assertThat(persisted.name()).isEqualTo(name);
+    assertThat(persisted.description()).isEqualTo(description);
+    assertThat(persisted.name().codePointCount(0, persisted.name().length())).isEqualTo(128);
+    assertThat(persisted.description().codePointCount(0, persisted.description().length()))
+        .isEqualTo(1000);
+  }
+
+  @Test
   void failedAuditAppendRollsBackTheAssetCreation() {
     UUID missingActorId = UUID.randomUUID();
     Long countBefore =
