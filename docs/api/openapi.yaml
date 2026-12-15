@@ -387,12 +387,13 @@ components:
           minLength: 1
           maxLength: 128
           pattern: '^.*\S.*$'
-          description: Must contain a non-whitespace character and no control characters.
+          description: Must contain a non-whitespace character, no control characters, and at most 128 Unicode code points.
         assetType: { type: string, enum: [WORKSTATION, SERVER, APPLICATION, NETWORK_DEVICE] }
         description:
           type: [string, 'null']
           maxLength: 1000
           pattern: '^[^\p{Cc}]*$'
+          description: Optional; at most 1000 Unicode code points and no control characters.
     Asset:
       type: object
       required: [id, name, assetType, status, createdAt, updatedAt]

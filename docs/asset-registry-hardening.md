@@ -13,10 +13,11 @@ Stabilize the existing synthetic asset registry through focused API, validation,
 - Successful create, update, and deactivate operations append actor-attributed audit records in the same database transaction.
 - Assets have no external identifiers or secrets. Inactive assets cannot be updated or deactivated again; deletion and reactivation are not supported.
 - Asset read/manage permissions are proposed in Q-016. A trusted authentication adapter and identity provider are not configured; Q-004 remains owner-pending.
+- Asset name and description limits are 128 and 1000 Unicode code points respectively at the request and domain boundaries, matching PostgreSQL `VARCHAR(n)` and the OpenAPI contract.
 
-## V0.3.0 validation follow-up
+## Validation limits
 
-The current request and domain length checks use Java `String.length()`, which counts UTF-16 code units. PostgreSQL `VARCHAR(n)` and the OpenAPI `maxLength` contract count Unicode code points. This safely rejects some otherwise valid names/descriptions containing supplementary Unicode characters. Align request and domain validation with code-point limits while retaining the existing 128-character name and 1000-character description limits.
+The code point constraint handles supplementary Unicode characters without counting a surrogate pair twice. Required-name and no-control-character rules remain separate constraints. The same size limits are applied by Bean Validation and the asset domain model before JDBC persistence.
 
 ## Scope and exclusions
 
