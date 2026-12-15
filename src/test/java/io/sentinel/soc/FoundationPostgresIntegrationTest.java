@@ -237,6 +237,48 @@ class FoundationPostgresIntegrationTest {
         .andExpect(jsonPath("$.items").isEmpty());
   }
 
+  @Test
+  void activeAndInactiveInventoryFiltersFollowThePersistedLifecycleTransition() throws Exception {
+    UUID actorId =
+        actorIdentityService.resolveActorId(
+            new ExternalSubject(URI.create("https://identity.example.test"), "asset-status-transition"));
+    Asset registered =
+        assetService.register("Status transition fixture", AssetType.SERVER, null, actorId);
+    var reader = authenticatedReader("asset-status-filter-reader");
+
+    String activeBeforeDeactivation =
+        mockMvc
+            .perform(get("/api/v1/assets").queryParam("status", "ACTIVE").with(reader))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    assertThat(JsonPath.<List<String>>read(activeBeforeDeactivation, "$.items[*].id"))
+        .contains(registered.id().toString());
+
+    assetService.deactivate(registered.id(), actorId);
+
+    String activeAfterDeactivation =
+        mockMvc
+            .perform(get("/api/v1/assets").queryParam("status", "ACTIVE").with(reader))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    String inactiveAfterDeactivation =
+        mockMvc
+            .perform(get("/api/v1/assets").queryParam("status", "INACTIVE").with(reader))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+
+    assertThat(JsonPath.<List<String>>read(activeAfterDeactivation, "$.items[*].id"))
+        .doesNotContain(registered.id().toString());
+    assertThat(JsonPath.<List<String>>read(inactiveAfterDeactivation, "$.items[*].id"))
+        .contains(registered.id().toString());
+  }
+
   private static Asset inventoryAsset(
       String name, AssetType type, AssetStatus status, Instant createdAt) {
     return new Asset(UUID.randomUUID(), name, type, null, status, createdAt, createdAt);
