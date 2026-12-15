@@ -17,7 +17,7 @@ public class OpenApiConfiguration {
                 .title("Sentinel SOC API")
                 .version(buildProperties.getVersion())
                 .description(
-                    "Defensive backend foundation API. Operations are limited to application "
-                        + "information and health checks in this milestone."));
+                    "Defensive backend API with a synthetic asset registry and asset audit. "
+                        + "Event ingestion and detection are not implemented."));
   }
 }
