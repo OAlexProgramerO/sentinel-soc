@@ -586,16 +586,14 @@ class AssetControllerWebMvcTest {
     Instant now = Instant.parse("2026-12-08T17:00:00Z");
     Asset asset =
         new Asset(
-            UUID.randomUUID(),
-            name,
-            AssetType.SERVER,
-            description,
-            AssetStatus.ACTIVE,
-            now,
-            now);
+            UUID.randomUUID(), name, AssetType.SERVER, description, AssetStatus.ACTIVE, now, now);
     given(assetService.register(name, AssetType.SERVER, description, actorId)).willReturn(asset);
     String requestBody =
-        "{\"name\":\"" + name + "\",\"assetType\":\"SERVER\",\"description\":\"" + description + "\"}";
+        "{\"name\":\""
+            + name
+            + "\",\"assetType\":\"SERVER\",\"description\":\""
+            + description
+            + "\"}";
 
     mockMvc
         .perform(

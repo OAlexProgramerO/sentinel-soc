@@ -241,7 +241,8 @@ class FoundationPostgresIntegrationTest {
   void activeAndInactiveInventoryFiltersFollowThePersistedLifecycleTransition() throws Exception {
     UUID actorId =
         actorIdentityService.resolveActorId(
-            new ExternalSubject(URI.create("https://identity.example.test"), "asset-status-transition"));
+            new ExternalSubject(
+                URI.create("https://identity.example.test"), "asset-status-transition"));
     Asset registered =
         assetService.register("Status transition fixture", AssetType.SERVER, null, actorId);
     var reader = authenticatedReader("asset-status-filter-reader");
@@ -739,7 +740,8 @@ class FoundationPostgresIntegrationTest {
   void persistsAssetFieldsAtUnicodeCodePointLimits() {
     UUID actorId =
         actorIdentityService.resolveActorId(
-            new ExternalSubject(URI.create("https://identity.example.test"), "unicode-asset-fields"));
+            new ExternalSubject(
+                URI.create("https://identity.example.test"), "unicode-asset-fields"));
     String name = "😀".repeat(128);
     String description = "🛰".repeat(1000);
 
