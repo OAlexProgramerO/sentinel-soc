@@ -2,7 +2,7 @@
 
 **Defensive Security Operations Center backend · Java 21 · Spring Boot**
 
-Sentinel SOC is a defensive backend and versioned REST API. The long-term goal is to receive authorized security events, normalize them, evaluate explainable detection rules, and support alert triage and incident investigation. The current product is an early foundation: as of **V0.3.0**, the implemented domain is a synthetic asset registry and its audit trail. Asset name and description limits count Unicode code points consistently across the API, Java validation, and PostgreSQL. It is not a complete SOC, SIEM, EDR, or XDR product, and it is not certified for production use.
+Sentinel SOC is a defensive backend and versioned REST API. The long-term goal is to receive authorized security events, normalize them, evaluate explainable detection rules, and support alert triage and incident investigation. The current product is an early foundation: as of **V0.3.1**, the implemented domain is a synthetic asset registry and its audit trail. Asset name and description limits count Unicode code points consistently across the API, Java validation, and PostgreSQL. It is not a complete SOC, SIEM, EDR, or XDR product, and it is not certified for production use.
 
 The Angular console `sentinel-console` is a separate future project. This repository contains no frontend and does not depend on `sentinel-console` or other roadmap projects.
 
@@ -86,7 +86,7 @@ Versions below reflect the current build and local container configuration, rath
 
 The Maven dependency-management BOM supplies versions for dependencies not independently pinned in `pom.xml`.
 
-## Implemented capabilities through V0.3.0
+## Implemented capabilities through V0.3.1
 
 | Release | Implemented capability |
 |---|---|
@@ -97,6 +97,7 @@ The Maven dependency-management BOM supplies versions for dependencies not indep
 | `V0.2.4` | Optional `eventType`, `from`, and `to` audit-history filters. Date bounds are inclusive ISO-8601 date-times with offsets; filters combine before pagination. |
 | `V0.2.5` | Read-only lookup of one asset audit event by UUID, returning event ID, asset ID, action, and occurrence time. |
 | `V0.3.0` | Asset name and description limits count Unicode code points consistently with PostgreSQL; integration coverage verifies active/inactive inventory results across deactivation. |
+| `V0.3.1` | Updated CI actions to maintained Node.js 24 releases; Maven, tests, Compose validation, and PostgreSQL startup behavior are preserved. |
 
 ### API routes
 
@@ -240,7 +241,7 @@ No repository license has been selected. Technical source, API contracts, and en
 
 **Backend defensivo de Centro de Operaciones de Seguridad · Java 21 · Spring Boot**
 
-Sentinel SOC es un backend defensivo y una API REST versionada. El objetivo a largo plazo es recibir eventos de seguridad autorizados, normalizarlos, evaluar reglas de detección explicables y permitir la clasificación de alertas y la investigación de incidentes. El producto actual es una base inicial: en **V0.3.0**, el dominio implementado es un registro sintético de activos y su historial de auditoría. Los límites del nombre y la descripción cuentan puntos de código Unicode de forma coherente en la API, la validación Java y PostgreSQL. No es un SOC, SIEM, EDR o XDR completo ni está certificado para uso en producción.
+Sentinel SOC es un backend defensivo y una API REST versionada. El objetivo a largo plazo es recibir eventos de seguridad autorizados, normalizarlos, evaluar reglas de detección explicables y permitir la clasificación de alertas y la investigación de incidentes. El producto actual es una base inicial: en **V0.3.1**, el dominio implementado es un registro sintético de activos y su historial de auditoría. Los límites del nombre y la descripción cuentan puntos de código Unicode de forma coherente en la API, la validación Java y PostgreSQL. No es un SOC, SIEM, EDR o XDR completo ni está certificado para uso en producción.
 
 La consola Angular `sentinel-console` es un proyecto futuro separado. Este repositorio no contiene frontend y no depende de `sentinel-console` ni de otros proyectos de la hoja de ruta.
 
@@ -324,7 +325,7 @@ Las versiones siguientes reflejan la compilación y la configuración de contene
 
 El BOM de gestión de dependencias de Maven proporciona las versiones de las dependencias que no están fijadas por separado en `pom.xml`.
 
-## Funcionalidades implementadas hasta V0.3.0
+## Funcionalidades implementadas hasta V0.3.1
 
 | Versión | Capacidad implementada |
 |---|---|
@@ -335,6 +336,7 @@ El BOM de gestión de dependencias de Maven proporciona las versiones de las dep
 | `V0.2.4` | Filtros opcionales `eventType`, `from` y `to` para el historial. Los límites son inclusivos y usan fecha/hora ISO-8601 con desplazamiento; se aplican antes de paginar. |
 | `V0.2.5` | Consulta de solo lectura de un evento de auditoría de activo por UUID, que devuelve ID de evento, ID de activo, acción y hora. |
 | `V0.3.0` | Los límites del nombre y la descripción cuentan puntos de código Unicode de forma coherente con PostgreSQL; las pruebas de integración verifican los resultados del inventario activo/inactivo al desactivar un activo. |
+| `V0.3.1` | Acciones de CI actualizadas a versiones mantenidas con Node.js 24; se conserva el comportamiento de Maven, las pruebas, Compose y PostgreSQL. |
 
 ### Rutas API
 

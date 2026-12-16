@@ -1,5 +1,14 @@
 # Verification record
 
+## V0.3.1 GitHub Actions maintenance — 2026-12-16
+
+- Confirmed the official `main` checkout at `17a6aead5cecda471f57c7dc76ef75d7e26abd9e` with a clean worktree and `origin` set to `https://github.com/OAlexProgramerO/sentinel-soc.git`.
+- Updated the only workflow's JavaScript actions to maintained Node.js 24 lines: `actions/checkout@v6`, `actions/setup-java@v6`, and `actions/upload-artifact@v7`. Verified no other workflow referenced affected actions. CI behavior remains Maven verification, test report upload, Compose validation, and PostgreSQL/application startup.
+- Local Java 21 `mvnw.cmd clean verify` passed on `0.3.1`: 160 tests, 0 failures, 0 errors, 21 Docker-dependent PostgreSQL tests skipped locally; Spotless and packaging passed.
+- Hosted [GitHub Actions run 49929450361](https://github.com/OAlexProgramerO/sentinel-soc/actions/runs/49929450361) passed on CI commit `9279d1db7fd63b74a1427498d21ce64294ab1992`: all 160 tests passed without skips, Compose validation and PostgreSQL/application startup passed. Log review found no Node.js 20 or affected-action deprecation warnings.
+- OpenAPI version and example, Maven version, test assertion, changelog, and synchronized README sections reflect `0.3.1`. Workflow changes and release metadata were separately verified with `git diff --check`; README Spanish sections were compared for synchronization.
+- Annotated `v0.3.1` tag and GitHub Release publication are pending final-version CI.
+
 ## V0.2.5 asset audit event details — 2026-12-13
 
 - Starting repository was `C:\Github\sentinel-soc`, branch `main`, clean at `62891e73c6461d8ec51552525cbfedc3709d3f15`, with `origin` at `https://github.com/OAlexProgramerO/sentinel-soc.git`; local `main` matched `origin/main`.

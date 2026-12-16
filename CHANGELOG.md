@@ -2,6 +2,20 @@
 
 All notable changes are documented here. The project follows Semantic Versioning principles; milestones before 1.0.0 are not stable production releases.
 
+## [0.3.1] - 2026-12-16
+
+GitHub Actions maintenance release.
+
+### Changed
+
+- Upgraded `actions/checkout` to `v6`, `actions/setup-java` to `v6`, and `actions/upload-artifact` to `v7`, maintained releases that run on Node.js 24.
+- Preserved Maven verification, test report upload, Docker Compose validation, and PostgreSQL application startup behavior.
+
+### Validation
+
+- Java 21 `mvnw.cmd clean verify` passed locally: 160 tests, 0 failures, 0 errors, and 21 Docker-dependent PostgreSQL tests skipped because Docker is unavailable locally.
+- Hosted [GitHub Actions run 49929450361](https://github.com/OAlexProgramerO/sentinel-soc/actions/runs/49929450361) passed all 160 tests without skips, Compose validation, and PostgreSQL/application startup. Its log has no Node.js 20 or deprecated-action warnings.
+
 ## [0.3.0] - 2026-12-15
 
 Asset registry validation and lifecycle query release.
