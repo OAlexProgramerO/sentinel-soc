@@ -19,13 +19,13 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
       - name: Report Phase 0 state
         if: ${{ !hashFiles('pom.xml') }}
         run: echo "Phase 0 has no application build descriptor yet."
       - name: Set up Java 21
         if: ${{ hashFiles('pom.xml') }}
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
@@ -71,7 +71,7 @@ jobs:
         run: docker compose down --volumes
       - name: Publish test reports
         if: ${{ always() && hashFiles('pom.xml') }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: maven-test-reports
           path: target/surefire-reports/
