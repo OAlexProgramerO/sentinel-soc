@@ -737,6 +737,66 @@ class FoundationPostgresIntegrationTest {
   }
 
   @Test
+  void enforcesAdminAnalystAndAuditorPermissionsAcrossAssetEndpoints() throws Exception {
+    String marker = "role-matrix-" + UUID.randomUUID();
+    ExternalSubject adminSubject =
+        new ExternalSubject(URI.create("https://identity.example.test"), marker + "-admin");
+    UUID adminActorId = actorIdentityService.resolveActorId(adminSubject);
+    var admin = authenticatedRole(adminActorId, adminSubject, SentinelRole.ADMINISTRATOR);
+    var registered =
+        mockMvc
+            .perform(
+                post("/api/v1/assets")
+                    .with(admin)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"name\":\"" + marker + "\",\"assetType\":\"SERVER\"}"))
+            .andExpect(status().isCreated())
+            .andReturn();
+    UUID assetId =
+        UUID.fromString(
+            (String) JsonPath.read(registered.getResponse().getContentAsString(), "$.id"));
+
+    for (SentinelRole role : List.of(SentinelRole.ANALYST, SentinelRole.AUDITOR)) {
+      ExternalSubject subject =
+          new ExternalSubject(
+              URI.create("https://identity.example.test"), marker + "-" + role.name());
+      UUID actorId = actorIdentityService.resolveActorId(subject);
+      var reader = authenticatedRole(actorId, subject, role);
+      mockMvc.perform(get("/api/v1/assets").with(reader)).andExpect(status().isOk());
+      mockMvc.perform(get("/api/v1/assets/{id}", assetId).with(reader)).andExpect(status().isOk());
+      mockMvc
+          .perform(get("/api/v1/assets/{id}/audit-history", assetId).with(reader))
+          .andExpect(status().isOk());
+      mockMvc
+          .perform(get("/api/v1/assets/audit-events/{id}", UUID.randomUUID()).with(reader))
+          .andExpect(status().isNotFound());
+      mockMvc
+          .perform(post("/api/v1/assets").with(reader))
+          .andExpect(status().isForbidden())
+          .andExpect(jsonPath("$.code").value("ACCESS_DENIED"))
+          .andExpect(jsonPath("$.detail").value("You are not allowed to access this resource."))
+          .andExpect(jsonPath("$.exception").doesNotExist())
+          .andExpect(jsonPath("$.trace").doesNotExist());
+      mockMvc
+          .perform(put("/api/v1/assets/{id}", assetId).with(reader))
+          .andExpect(status().isForbidden());
+      mockMvc
+          .perform(post("/api/v1/assets/{id}/deactivate", assetId).with(reader))
+          .andExpect(status().isForbidden());
+    }
+  }
+
+  private RequestPostProcessor authenticatedRole(
+      UUID actorId, ExternalSubject subject, SentinelRole role) {
+    var authentication =
+        UsernamePasswordAuthenticationToken.authenticated(
+            new SentinelPrincipal(actorId, subject),
+            null,
+            new SentinelRoleMapper().map(List.of(new SimpleGrantedAuthority(role.authority()))));
+    return SecurityMockMvcRequestPostProcessors.authentication(authentication);
+  }
+
+  @Test
   void persistsAssetFieldsAtUnicodeCodePointLimits() {
     UUID actorId =
         actorIdentityService.resolveActorId(

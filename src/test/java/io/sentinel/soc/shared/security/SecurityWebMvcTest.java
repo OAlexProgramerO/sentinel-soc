@@ -3,6 +3,7 @@ package io.sentinel.soc.shared.security;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -16,6 +17,8 @@ import io.sentinel.soc.shared.configuration.SentinelProperties;
 import io.sentinel.soc.shared.web.GlobalExceptionHandler;
 import io.sentinel.soc.shared.web.RequestIdFilter;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -88,7 +91,107 @@ class SecurityWebMvcTest {
         .andExpect(status().isUnauthorized())
         .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
         .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"))
+        .andExpect(
+            jsonPath("$.detail").value("Authentication is required to access this resource."))
+        .andExpect(
+            jsonPath("$.detail")
+                .value(
+                    org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("/actuator"))))
+        .andExpect(jsonPath("$.exception").doesNotExist())
+        .andExpect(jsonPath("$.trace").doesNotExist())
         .andExpect(jsonPath("$.requestId").exists());
+  }
+
+  @ParameterizedTest
+  @EnumSource(SentinelRole.class)
+  void appliesReadAndManagePermissionsToEveryAssetRoute(SentinelRole role) throws Exception {
+    given(applicationInfoService.getInformation())
+        .willReturn(
+            new ApplicationInfoService.ApplicationInfoResponse("Sentinel SOC", "0.3.1", "/api/v1"));
+    var principal =
+        new SentinelPrincipal(
+            java.util.UUID.randomUUID(),
+            new ExternalSubject(java.net.URI.create("https://identity.example.test"), "test"));
+    var authentication =
+        org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
+            .authentication(
+                org.springframework.security.authentication.UsernamePasswordAuthenticationToken
+                    .authenticated(
+                        principal,
+                        null,
+                        new SentinelRoleMapper()
+                            .map(
+                                java.util.Set.of(
+                                    new org.springframework.security.core.authority
+                                        .SimpleGrantedAuthority(role.authority())))));
+    boolean canManage = role == SentinelRole.ADMINISTRATOR;
+
+    mockMvc.perform(get("/api/v1/info").with(authentication)).andExpect(status().isOk());
+    mockMvc.perform(get("/api/v1/health/live").with(authentication)).andExpect(status().isOk());
+    mockMvc.perform(get("/api/v1/assets").with(authentication)).andExpect(status().isNotFound());
+    mockMvc
+        .perform(get("/api/v1/assets/{id}", java.util.UUID.randomUUID()).with(authentication))
+        .andExpect(status().isNotFound());
+    mockMvc
+        .perform(
+            get("/api/v1/assets/{id}/audit-history", java.util.UUID.randomUUID())
+                .with(authentication))
+        .andExpect(status().isNotFound());
+    mockMvc
+        .perform(
+            get("/api/v1/assets/audit-events/{id}", java.util.UUID.randomUUID())
+                .with(authentication))
+        .andExpect(status().isNotFound());
+
+    var create = mockMvc.perform(post("/api/v1/assets").with(authentication));
+    if (canManage) {
+      create.andExpect(status().isNotFound());
+    } else {
+      create
+          .andExpect(status().isForbidden())
+          .andExpect(jsonPath("$.code").value("ACCESS_DENIED"))
+          .andExpect(jsonPath("$.detail").value("You are not allowed to access this resource."))
+          .andExpect(jsonPath("$.exception").doesNotExist())
+          .andExpect(jsonPath("$.trace").doesNotExist());
+    }
+
+    var update =
+        mockMvc.perform(
+            put("/api/v1/assets/{id}", java.util.UUID.randomUUID()).with(authentication));
+    if (canManage) {
+      update.andExpect(status().isNotFound());
+    } else {
+      update.andExpect(status().isForbidden());
+    }
+    var deactivate =
+        mockMvc.perform(
+            post("/api/v1/assets/{id}/deactivate", java.util.UUID.randomUUID())
+                .with(authentication));
+    if (canManage) {
+      deactivate.andExpect(status().isNotFound());
+    } else {
+      deactivate.andExpect(status().isForbidden());
+    }
+  }
+
+  @Test
+  void deniesUnknownAuthenticatedRoutesWithoutDisclosingRouteDetails() throws Exception {
+    mockMvc
+        .perform(
+            get("/api/v1/internal/config")
+                .with(
+                    org.springframework.security.test.web.servlet.request
+                        .SecurityMockMvcRequestPostProcessors.user("test")))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.code").value("ACCESS_DENIED"))
+        .andExpect(jsonPath("$.detail").value("You are not allowed to access this resource."))
+        .andExpect(
+            jsonPath("$.detail")
+                .value(
+                    org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("/api/v1/internal"))))
+        .andExpect(jsonPath("$.exception").doesNotExist())
+        .andExpect(jsonPath("$.trace").doesNotExist());
   }
 
   @Test
