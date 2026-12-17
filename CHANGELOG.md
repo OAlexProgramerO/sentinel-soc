@@ -2,6 +2,20 @@
 
 All notable changes are documented here. The project follows Semantic Versioning principles; milestones before 1.0.0 are not stable production releases.
 
+## [0.4.0] - 2026-12-17
+
+Authorization verification release.
+
+### Added
+
+- Added role-to-permission and HTTP authorization matrix coverage for ADMIN, ANALYST, and AUDITOR across existing asset read and management routes.
+- Verified deny-by-default behavior for unknown authenticated routes and safe Problem Details authorization responses without exception, trace, or route disclosure.
+- No authorization policy or backend functionality changed; tests model the existing trusted-adapter contract by mapping role authorities to permissions.
+
+### Validation
+
+- Java 21 `mvnw.cmd clean verify` passed locally: 165 tests, 0 failures, 0 errors, 21 Docker-dependent PostgreSQL tests skipped because Docker is unavailable. Hosted [GitHub Actions run 50170975359](https://github.com/OAlexProgramerO/sentinel-soc/actions/runs/50170975359) passed all 165 tests without skips, including PostgreSQL integration tests; Compose validation and PostgreSQL/application startup passed. CI logs contained no authorization exception/trace disclosures in test responses.
+
 ## [0.3.1] - 2026-12-16
 
 GitHub Actions maintenance release.

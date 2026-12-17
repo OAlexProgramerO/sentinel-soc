@@ -2,7 +2,7 @@
 
 **Backend defensivo de Centro de Operaciones de Seguridad · Java 21 · Spring Boot**
 
-Sentinel SOC es un backend defensivo y una API REST versionada. El objetivo a largo plazo es recibir eventos de seguridad autorizados, normalizarlos, evaluar reglas de detección explicables y permitir la clasificación de alertas y la investigación de incidentes. El producto actual es una base inicial: en **V0.3.1**, el dominio implementado es un registro sintético de activos y su historial de auditoría. Los límites del nombre y la descripción cuentan puntos de código Unicode de forma coherente en la API, la validación Java y PostgreSQL. No es un SOC, SIEM, EDR o XDR completo ni está certificado para uso en producción.
+Sentinel SOC es un backend defensivo y una API REST versionada. El objetivo a largo plazo es recibir eventos de seguridad autorizados, normalizarlos, evaluar reglas de detección explicables y permitir la clasificación de alertas y la investigación de incidentes. El producto actual es una base inicial: en **V0.4.0**, el dominio implementado es un registro sintético de activos y su historial de auditoría. Los límites del nombre y la descripción cuentan puntos de código Unicode de forma coherente en la API, la validación Java y PostgreSQL. No es un SOC, SIEM, EDR o XDR completo ni está certificado para uso en producción.
 
 La consola Angular `sentinel-console` es un proyecto futuro separado. Este repositorio no contiene frontend y no depende de `sentinel-console` ni de otros proyectos de la hoja de ruta.
 
@@ -86,7 +86,7 @@ Las versiones siguientes reflejan la compilación y la configuración de contene
 
 El BOM de gestión de dependencias de Maven proporciona las versiones de las dependencias que no están fijadas por separado en `pom.xml`.
 
-## Funcionalidades implementadas hasta V0.3.1
+## Funcionalidades implementadas hasta V0.4.0
 
 | Versión | Capacidad implementada |
 |---|---|
@@ -98,6 +98,7 @@ El BOM de gestión de dependencias de Maven proporciona las versiones de las dep
 | `V0.2.5` | Consulta de solo lectura de un evento de auditoría de activo por UUID, que devuelve ID de evento, ID de activo, acción y hora. |
 | `V0.3.0` | Los límites del nombre y la descripción cuentan puntos de código Unicode de forma coherente con PostgreSQL; las pruebas de integración verifican los resultados del inventario activo/inactivo al desactivar un activo. |
 | `V0.3.1` | Acciones de CI actualizadas a versiones mantenidas con Node.js 24; se conserva el comportamiento de Maven, las pruebas, Compose y PostgreSQL. |
+| `V0.4.0` | Verificación de permisos de ADMIN/ANALYST/AUDITOR en las rutas existentes de activos, incluido el rechazo por defecto y errores de autorización seguros. |
 
 ### Rutas API
 

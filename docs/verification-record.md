@@ -1,5 +1,13 @@
 # Verification record
 
+## V0.4.0 authorization matrix verification — 2026-12-17
+
+- Starting checkout was official `C:\\Github\\sentinel-soc`, `main`, clean and aligned with `origin/main` at `602ae09d94e2b3a9cd08ef92992d52d29f1427f0`.
+- The 403 discrepancy was in the test fixture/context, not production permission mapping: the role-mapper contract turns trusted `ROLE_SENTINEL_SOC_*` authorities into `asset:read`/`asset:manage`, and the standalone security MVC slice does not mount `AssetController`. Read routes reached in that slice return 404 after passing authorization; no production security rule needed adjustment. End-to-end assertions were added to the existing PostgreSQL integration context, supplying permissions through the existing `SentinelRoleMapper`.
+- Added matrix coverage for ADMIN, ANALYST, and AUDITOR against existing inventory, asset detail, audit history, audit event detail, create, update, and deactivate operations. Read-only roles can read and receive safe 403 Problem Details for management routes. Unknown authenticated routes remain denied; exception/trace and route internals are not exposed. No role, provider, source, or processing policy was changed; Q-001, Q-004, Q-018, and ADR-0004 remain untouched.
+- Local Java 21 `mvnw.cmd clean verify` passed: 165 tests, 0 failures, 0 errors, 21 Docker-dependent PostgreSQL tests skipped locally because Docker is unavailable; Spotless and packaging passed. Hosted [GitHub Actions run 50170975359](https://github.com/OAlexProgramerO/sentinel-soc/actions/runs/50170975359) passed all 165 tests without skips, Compose validation, and PostgreSQL/application startup.
+- `git diff --check` passed. README English/Spanish sections are synchronized. Final documentation commit CI, annotated tag, and release are pending.
+
 ## V0.3.1 GitHub Actions maintenance — 2026-12-16
 
 - Confirmed the official `main` checkout at `17a6aead5cecda471f57c7dc76ef75d7e26abd9e` with a clean worktree and `origin` set to `https://github.com/OAlexProgramerO/sentinel-soc.git` before the CI maintenance changes.
