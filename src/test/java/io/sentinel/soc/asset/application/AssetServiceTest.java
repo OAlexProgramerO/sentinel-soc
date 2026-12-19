@@ -208,6 +208,36 @@ class AssetServiceTest {
   }
 
   @Test
+  void reportsAnUpdateConflictWhenTheConditionalWriteLosesARace() {
+    UUID assetId = UUID.randomUUID();
+    Asset activeAsset = asset(AssetStatus.ACTIVE);
+    given(assetRepository.findById(assetId)).willReturn(Optional.of(activeAsset));
+    given(
+            assetRepository.updateActive(
+                eq(assetId), eq("Updated"), eq(AssetType.SERVER), eq(null), any(Instant.class)))
+        .willReturn(0);
+
+    assertThatThrownBy(() ->
+            assetService.update(assetId, "Updated", AssetType.SERVER, null, UUID.randomUUID()))
+        .isInstanceOf(AssetStateConflictException.class);
+
+    verifyNoInteractions(auditEntryRepository);
+  }
+
+  @Test
+  void reportsADeactivationConflictWhenTheConditionalWriteLosesARace() {
+    UUID assetId = UUID.randomUUID();
+    Asset activeAsset = asset(AssetStatus.ACTIVE);
+    given(assetRepository.findById(assetId)).willReturn(Optional.of(activeAsset));
+    given(assetRepository.deactivateActive(eq(assetId), any(Instant.class))).willReturn(0);
+
+    assertThatThrownBy(() -> assetService.deactivate(assetId, UUID.randomUUID()))
+        .isInstanceOf(AssetStateConflictException.class);
+
+    verifyNoInteractions(auditEntryRepository);
+  }
+
+  @Test
   void doesNotWriteAuditForRepeatedDeactivation() {
     UUID assetId = UUID.randomUUID();
     UUID actorId = UUID.randomUUID();

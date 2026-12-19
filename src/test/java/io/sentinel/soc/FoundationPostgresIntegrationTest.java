@@ -862,10 +862,9 @@ class FoundationPostgresIntegrationTest {
             Long.class,
             registered.id());
 
-    assertThatThrownBy(
-            () ->
-                assetService.update(
-                    registered.id(), "Changed", AssetType.APPLICATION, null, missingActorId))
+    assertThatThrownBy(() ->
+            assetService.update(
+                registered.id(), "Changed", AssetType.APPLICATION, null, missingActorId))
         .isInstanceOf(DataAccessException.class);
 
     assertThat(assetRepository.findById(registered.id())).contains(persistedBeforeUpdate);
