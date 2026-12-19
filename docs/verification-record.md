@@ -1,5 +1,14 @@
 # Verification record
 
+## V0.5.1 API quality and reliability — 2026-12-19
+
+- Confirmed `C:\Github\sentinel-soc` on `main`, starting at `a400257de316d012a6823e02cc13ac73f88dae98`, equal to `origin/main`; preserved the existing Java 25 baseline changes and all unrelated repository content.
+- Temurin JDK 25.0.2 `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed: 170 tests, 0 failures, 0 errors, and 0 skips. All 24 PostgreSQL/Testcontainers integration tests passed against PostgreSQL 18.7. The system `java` command resolves JDK 21, so JDK 25 was explicitly prepended to `PATH` for this verification.
+- Docker Compose configuration and the `eclipse-temurin:25-jre-alpine` application image built successfully. An isolated Compose project started PostgreSQL 17 and the application; `/api/v1/health/ready` returned `UP` and `/api/v1/info` reported version `0.5.1`. The isolated containers, network, and validation volume were removed afterward.
+- PyYAML parsed the OpenAPI 3.1 contract and confirmed version `0.5.1`; `git diff --check` passed.
+- An initial PostgreSQL deactivation-rollback assertion compared Java nanoseconds with PostgreSQL's microsecond timestamp precision and failed. The assertion was corrected to compare against the timestamp read back from PostgreSQL; update and deactivation rollback tests then passed, followed by the complete clean verification above.
+- This entry records local evidence; hosted CI and publication are verified separately before release.
+
 ## Java 25 LTS runtime upgrade — 2026-12-18
 
 - Confirmed Java 25 is the latest LTS and is within the supported runtime range of the project's Spring Boot 4.1 line.

@@ -18,6 +18,12 @@ All notable changes are documented here. The project follows Semantic Versioning
 - Added regression coverage for PostgreSQL audit rollback on asset updates and deactivation, filtered pagination at sparse/max offsets, and conditional lifecycle conflicts.
 - Expanded MVC coverage for safe validation details and content types.
 
+### Validation
+
+- Temurin JDK 25.0.2 `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed: 170 tests, 0 failures, 0 errors, and 0 skips, including all 24 PostgreSQL/Testcontainers tests.
+- Docker Compose configuration, Dockerfile image build, PostgreSQL startup, readiness, and `/api/v1/info` reporting `0.5.1` passed with an isolated validation project.
+- The OpenAPI 3.1 YAML parsed successfully and `git diff --check` passed.
+
 ## [0.4.1] - 2026-12-18
 
 Documentation maintenance release.
