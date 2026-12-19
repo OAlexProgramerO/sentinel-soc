@@ -235,6 +235,22 @@ class FoundationPostgresIntegrationTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.totalElements").value(0))
         .andExpect(jsonPath("$.items").isEmpty());
+
+    mockMvc
+        .perform(
+            get("/api/v1/assets")
+                .queryParam("assetType", "SERVER")
+                .queryParam("status", "ACTIVE")
+                .queryParam("search", marker + "-missing")
+                .queryParam("page", "1000")
+                .queryParam("size", "100")
+                .with(trustedReader))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.page").value(1000))
+        .andExpect(jsonPath("$.size").value(100))
+        .andExpect(jsonPath("$.totalElements").value(0))
+        .andExpect(jsonPath("$.hasNext").value(false))
+        .andExpect(jsonPath("$.items").isEmpty());
   }
 
   @Test
