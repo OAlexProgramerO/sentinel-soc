@@ -2,15 +2,21 @@
 
 All notable changes are documented here. The project follows Semantic Versioning principles; milestones before 1.0.0 are not stable production releases.
 
-## [Unreleased]
+## [0.5.1] - 2026-12-19
 
 ### Changed
 
 - Upgraded the enforced Java runtime baseline to Java 25 LTS across Maven, the application container, CI, and current documentation.
+- Updated the OpenAPI contract to describe V0.5.1 and the safe field-level validation details returned by the existing asset API.
 
-### Validation
+### Fixed
 
-- Temurin JDK 25.0.2 `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed: 165 tests, 0 failures, 0 errors, and 22 Docker-dependent PostgreSQL/Testcontainers tests skipped because Docker is unavailable.
+- Made invalid path, query, and filter parameters report deterministic field-specific errors when the field can be identified, without including submitted values.
+
+### Tests
+
+- Added regression coverage for PostgreSQL audit rollback on asset updates and deactivation, filtered pagination at sparse/max offsets, and conditional lifecycle conflicts.
+- Expanded MVC coverage for safe validation details and content types.
 
 ## [0.4.1] - 2026-12-18
 
