@@ -1,12 +1,14 @@
 openapi: 3.1.0
 info:
   title: Sentinel SOC API
-  version: 0.4.1
+  version: 0.5.1
   description: |
-    V0.4.1 is a documentation maintenance release. V0.4.0 verified authorization coverage across the existing asset API.
-    The bearerAuth requirement describes the principal expected from a trusted authentication adapter; no
-    identity provider, token validation, or sign-in flow is configured in this milestone. Event ingestion,
-    alert, and incident operations below remain proposals for later milestones.
+    V0.5.1 improves validation feedback for the existing asset API without adding SOC capabilities.
+    Invalid request parameters include safe field-specific errors when the field can be identified.
+    V0.4.0 verified authorization coverage across existing asset operations. The bearerAuth requirement
+    describes the principal expected from a trusted authentication adapter; no identity provider, token
+    validation, or sign-in flow is configured. Event ingestion, alert, and incident operations below
+    remain proposals for later milestones.
 servers:
   - url: http://localhost:8080/api/v1
     description: Local development only; production deployments must use HTTPS.
@@ -353,7 +355,9 @@ components:
       schema: { type: string, format: uuid }
   responses:
     BadRequest:
-      description: Request body, query value, or path parameter is invalid.
+      description: |
+        The request body, query parameter, or path parameter is malformed or invalid. The Problem response
+        contains a stable code and request ID; errors contains safe field-specific details when available.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -368,7 +372,7 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
     NotFound:
-      description: The asset does not exist.
+      description: The requested asset or asset audit event does not exist.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -464,19 +468,25 @@ components:
         code: { type: string, description: Stable machine-readable Sentinel error code. }
         requestId: { type: string, format: uuid }
         errors:
+          description: Safe field-level validation details, sorted by field and message when available.
           type: array
           items:
             type: object
+            additionalProperties: false
             required: [field, message]
             properties:
-              field: { type: string }
-              message: { type: string }
+              field:
+                type: string
+                description: Request body field, query parameter, or path parameter name.
+              message:
+                type: string
+                description: Safe validation detail; the submitted value is not included.
     ApplicationInfo:
       type: object
       required: [name, version, apiBasePath]
       properties:
         name: { type: string, example: Sentinel SOC }
-        version: { type: string, example: 0.4.1 }
+        version: { type: string, example: 0.5.1 }
         apiBasePath: { type: string, example: /api/v1 }
     Health:
       type: object
