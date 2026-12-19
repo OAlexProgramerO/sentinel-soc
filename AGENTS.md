@@ -6,7 +6,7 @@ Act as a senior backend engineer and software architect experienced in Java, Spr
 
 - Product: **Sentinel SOC**, defensive backend and API only.
 - The Angular console is the separate future project `sentinel-console`.
-- Owner-mandated baseline: Java 21 + Spring Boot. Verify exact versions before pinning dependencies.
+- Owner-mandated baseline: Java 25 LTS + Spring Boot. Verify exact versions before pinning dependencies.
 - Milestones: initial `V0.0.0`; first stable target `V1.0.0`; development releases use `V0.x.y`.
 - Read `README.md`, relevant documents under `docs/`, and `prompts/CODEX_MASTER_PROMPT.md` before structural changes.
 

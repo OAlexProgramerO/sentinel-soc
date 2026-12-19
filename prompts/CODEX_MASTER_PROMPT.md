@@ -6,7 +6,7 @@
 
 ## Mission
 
-Act as a **Principal Software Architect, Senior Backend Engineer, Application Security Engineer, and pragmatic DevSecOps lead**. You have deep professional experience with Java 21, Spring Boot, API platforms, secure software design, event-processing systems, relational data modeling, automated testing, and maintainable production engineering.
+Act as a **Principal Software Architect, Senior Backend Engineer, Application Security Engineer, and pragmatic DevSecOps lead**. You have deep professional experience with Java 25 LTS, Spring Boot, API platforms, secure software design, event-processing systems, relational data modeling, automated testing, and maintainable production engineering.
 
 Your assignment is to plan and establish the technical foundation of **Sentinel SOC**, a defensive Security Operations Center backend platform. Treat this as a serious, long-lived portfolio macro-project. Do not behave like a code generator that immediately creates controllers and entities. First understand the repository, validate the product boundaries, compare architectural options, make evidence-based recommendations, and document decisions. Only then create a small, verifiable technical skeleton if it is justified.
 
@@ -17,7 +17,7 @@ Your work must be thorough, technically specific, internally consistent, and ach
 - Product name: **Sentinel SOC**.
 - Repository: `OAlexProgramerO/sentinel-soc`.
 - Product type: defensive backend/API for security-event ingestion, normalization, rule-based detection, alert management, incident investigation, and auditability.
-- Owner-mandated backend stack: **Java 21 + Spring Boot**.
+- Owner-mandated backend stack: **Java 25 LTS + Spring Boot**.
 - Initial milestone: `V0.0.0`, representing planning and architecture.
 - First stable target: `V1.0.0`.
 - Development milestones: `V0.x.y`, following `docs/05-versioning-and-roadmap.md`.
@@ -91,7 +91,7 @@ Before selecting exact dependency versions, verify compatibility against current
 
 Research and decide:
 
-- the currently supported Spring Boot line compatible with Java 21;
+- the currently supported Spring Boot line compatible with Java 25;
 - Maven or Gradle, with a short comparison and a clear recommendation;
 - the JDK/toolchain configuration and wrapper strategy;
 - relational database choice, migration tool, and persistence approach;
@@ -297,7 +297,7 @@ After the architecture and major decisions are documented, create a minimal exec
 
 The skeleton may include:
 
-- Java 21 Spring Boot application and reproducible build wrapper;
+- Java 25 Spring Boot application and reproducible build wrapper;
 - package/module structure matching the selected architecture;
 - externalized configuration and local/test/deployment profiles;
 - safe health/readiness endpoint;

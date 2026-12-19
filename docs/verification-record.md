@@ -1,5 +1,14 @@
 # Verification record
 
+## Java 25 LTS runtime upgrade — 2026-12-18
+
+- Confirmed Java 25 is the latest LTS and is within the supported runtime range of the project's Spring Boot 4.1 line.
+- Updated the Maven compiler/enforcer, Docker runtime image, GitHub Actions JDK, and current project documentation to Java 25 LTS. Historical Java 21 verification records remain unchanged.
+- Temurin JDK 25.0.2 `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed: 165 tests, 0 failures, 0 errors, and 22 PostgreSQL/Testcontainers tests skipped because Docker is unavailable. Packaging and Spotless passed.
+- Maven Wrapper selects JDK 25.0.2 from `JAVA_HOME`; the standalone `java` command still resolves JDK 21 because of PATH ordering, so direct Java invocations require JDK 25 to take precedence.
+- Maven emitted non-blocking HTTP 401 metadata warnings from configured Flyway/Red Gate feeds. Mockito and Spotless also emitted Java instrumentation/deprecation warnings; they did not fail verification.
+- Container image build and Docker-backed integration tests were not verified locally because no Docker environment is available.
+
 ## V0.4.1 documentation maintenance — 2026-12-18
 
 - Confirmed the official `C:\Github\sentinel-soc` checkout on `main`, aligned with `origin/main`, before the maintenance work.

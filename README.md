@@ -1,6 +1,6 @@
 # Sentinel SOC
 
-**Defensive Security Operations Center backend · Java 21 · Spring Boot**
+**Defensive Security Operations Center backend · Java 25 LTS · Spring Boot**
 
 Sentinel SOC is a defensive backend and versioned REST API. The long-term goal is to receive authorized security events, normalize them, evaluate explainable detection rules, and support alert triage and incident investigation. The current product is an early foundation: as of **V0.4.1**, the implemented domain is a synthetic asset registry and its audit trail. Asset name and description limits count Unicode code points consistently across the API, Java validation, and PostgreSQL. It is not a complete SOC, SIEM, EDR, or XDR product, and it is not certified for production use.
 
@@ -68,7 +68,7 @@ Versions below reflect the current build and local container configuration, rath
 
 | Technology | Current use |
 |---|---|
-| Java 21 | Application and test runtime; enforced by Maven. |
+| Java 25 LTS | Application and test runtime; enforced by Maven and used by the container and CI. |
 | Spring Boot 4.1.2 | Application configuration, dependency management, packaging, and startup. |
 | Spring MVC | Versioned REST controllers and JSON HTTP handling. |
 | Spring Security | Stateless request authorization and permission checks. No identity provider or token adapter is configured. |
@@ -137,7 +137,7 @@ See the [threat model](docs/security/threat-model.md), [verification checklist](
 
 ### Requirements
 
-- JDK 21.
+- JDK 25 LTS.
 - Docker Engine/Desktop with Docker Compose for the simplest local run and PostgreSQL integration tests.
 - The Maven Wrapper is included; a global Maven installation is not required.
 
@@ -185,7 +185,7 @@ Protected asset routes cannot be exercised as a signed-in user until a trusted a
 ./mvnw clean verify
 ```
 
-This compiles with Java 21, runs unit and MVC/security tests, runs PostgreSQL/Testcontainers integration tests when Docker is available, packages the application, and checks Java formatting. When Docker is not available, the PostgreSQL integration tests are skipped; do not treat skipped integration tests as passed. GitHub Actions runs Maven verification, validates the Compose configuration, and starts the application with PostgreSQL.
+This compiles with Java 25, runs unit and MVC/security tests, runs PostgreSQL/Testcontainers integration tests when Docker is available, packages the application, and checks Java formatting. When Docker is not available, the PostgreSQL integration tests are skipped; do not treat skipped integration tests as passed. GitHub Actions runs Maven verification, validates the Compose configuration, and starts the application with PostgreSQL.
 
 ## Repository map
 
@@ -241,7 +241,7 @@ No repository license has been selected. Technical source, API contracts, and en
 
 # Sentinel SOC
 
-**Backend defensivo de Centro de Operaciones de Seguridad · Java 21 · Spring Boot**
+**Backend defensivo de Centro de Operaciones de Seguridad · Java 25 LTS · Spring Boot**
 
 Sentinel SOC es un backend defensivo y una API REST versionada. El objetivo a largo plazo es recibir eventos de seguridad autorizados, normalizarlos, evaluar reglas de detección explicables y permitir la clasificación de alertas y la investigación de incidentes. El producto actual es una base inicial: en **V0.4.1**, el dominio implementado es un registro sintético de activos y su historial de auditoría. Los límites del nombre y la descripción cuentan puntos de código Unicode de forma coherente en la API, la validación Java y PostgreSQL. No es un SOC, SIEM, EDR o XDR completo ni está certificado para uso en producción.
 
@@ -309,7 +309,7 @@ Las versiones siguientes reflejan la compilación y la configuración de contene
 
 | Tecnología | Uso actual |
 |---|---|
-| Java 21 | Runtime de la aplicación y las pruebas; Maven lo exige. |
+| Java 25 LTS | Runtime de la aplicación y las pruebas; Maven lo exige y también se usa en el contenedor y CI. |
 | Spring Boot 4.1.2 | Configuración de aplicación, gestión de dependencias, empaquetado e inicio. |
 | Spring MVC | Controladores REST versionados y manejo HTTP/JSON. |
 | Spring Security | Autorización de solicitudes sin estado y comprobación de permisos. No hay proveedor de identidad ni adaptador de tokens configurado. |
@@ -378,7 +378,7 @@ Consulta el [modelo de amenazas](docs/security/threat-model.md), la [lista de ve
 
 ### Requisitos
 
-- JDK 21.
+- JDK 25 LTS.
 - Docker Engine/Desktop con Docker Compose para la ejecución local más sencilla y las pruebas de integración PostgreSQL.
 - El repositorio incluye Maven Wrapper; no se requiere instalación global de Maven.
 
@@ -426,7 +426,7 @@ Las rutas protegidas de activos no se pueden usar como usuario autenticado hasta
 ./mvnw clean verify
 ```
 
-El comando compila con Java 21, ejecuta pruebas unitarias y MVC/seguridad, ejecuta pruebas de integración PostgreSQL/Testcontainers si Docker está disponible, empaqueta la aplicación y verifica el formato Java. Si Docker no está disponible, las pruebas PostgreSQL se omiten; no deben considerarse aprobadas. GitHub Actions ejecuta Maven, valida la configuración de Compose e inicia la aplicación con PostgreSQL.
+El comando compila con Java 25, ejecuta pruebas unitarias y MVC/seguridad, ejecuta pruebas de integración PostgreSQL/Testcontainers si Docker está disponible, empaqueta la aplicación y verifica el formato Java. Si Docker no está disponible, las pruebas PostgreSQL se omiten; no deben considerarse aprobadas. GitHub Actions ejecuta Maven, valida la configuración de Compose e inicia la aplicación con PostgreSQL.
 
 ## Mapa del repositorio
 

@@ -4,7 +4,7 @@ Priorities reflect a coherent single-developer demonstration. All acceptance cri
 
 ## EPIC E1 — Foundation and contract
 
-- **ST-001 [Must]:** As a developer, I can build and run the API locally with Java 21 and a wrapper. **Accept:** clean checkout builds from documented commands on Windows and Linux; no global Maven/Gradle is required.
+- **ST-001 [Must]:** As a developer, I can build and run the API locally with Java 25 LTS and a wrapper. **Accept:** clean checkout builds from documented commands on Windows and Linux; no global Maven/Gradle is required.
 - **ST-002 [Must]:** As an operator, I can check liveness/readiness safely. **Accept:** endpoints expose only status and readiness; unavailable database returns not-ready without topology/secrets.
 - **ST-003 [Must]:** As a client developer, I can validate against a versioned contract. **Accept:** every implemented endpoint is in OpenAPI; CI validates syntax and breaking changes are reviewed.
 - **ST-004 [Must]:** As a maintainer, I can evolve schema safely. **Accept:** migration applies on clean PostgreSQL; ORM does not create/update production schema.

@@ -10,7 +10,7 @@
 | Testability | Unit, persistence/API integration, authorization, architecture and synthetic end-to-end tests |
 | Operability | Clean local startup, safe health, structured logs, migrations, backup/restore guidance |
 | Performance | Agree workload first; record bounded ingestion/search benchmark before release; no invented throughput claim |
-| Portability | Java 21; document and verify local commands for Windows and Linux |
+| Portability | Java 25 LTS; document and verify local commands for Windows and Linux |
 
 ## Security requirements
 

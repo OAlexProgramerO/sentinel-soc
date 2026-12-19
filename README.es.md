@@ -1,6 +1,6 @@
 # Sentinel SOC
 
-**Backend defensivo de Centro de Operaciones de Seguridad · Java 21 · Spring Boot**
+**Backend defensivo de Centro de Operaciones de Seguridad · Java 25 LTS · Spring Boot**
 
 Sentinel SOC es un backend defensivo y una API REST versionada. El objetivo a largo plazo es recibir eventos de seguridad autorizados, normalizarlos, evaluar reglas de detección explicables y permitir la clasificación de alertas y la investigación de incidentes. El producto actual es una base inicial: en **V0.4.1**, el dominio implementado es un registro sintético de activos y su historial de auditoría. Los límites del nombre y la descripción cuentan puntos de código Unicode de forma coherente en la API, la validación Java y PostgreSQL. No es un SOC, SIEM, EDR o XDR completo ni está certificado para uso en producción.
 
@@ -68,7 +68,7 @@ Las versiones siguientes reflejan la compilación y la configuración de contene
 
 | Tecnología | Uso actual |
 |---|---|
-| Java 21 | Runtime de la aplicación y las pruebas; Maven lo exige. |
+| Java 25 LTS | Runtime de la aplicación y las pruebas; Maven lo exige y también se usa en el contenedor y CI. |
 | Spring Boot 4.1.2 | Configuración de aplicación, gestión de dependencias, empaquetado e inicio. |
 | Spring MVC | Controladores REST versionados y manejo HTTP/JSON. |
 | Spring Security | Autorización de solicitudes sin estado y comprobación de permisos. No hay proveedor de identidad ni adaptador de tokens configurado. |
@@ -137,7 +137,7 @@ Consulta el [modelo de amenazas](docs/security/threat-model.md), la [lista de ve
 
 ### Requisitos
 
-- JDK 21.
+- JDK 25 LTS.
 - Docker Engine/Desktop con Docker Compose para la ejecución local más sencilla y las pruebas de integración PostgreSQL.
 - El repositorio incluye Maven Wrapper; no se requiere instalación global de Maven.
 
@@ -185,7 +185,7 @@ Las rutas protegidas de activos no se pueden usar como usuario autenticado hasta
 ./mvnw clean verify
 ```
 
-El comando compila con Java 21, ejecuta pruebas unitarias y MVC/seguridad, ejecuta pruebas de integración PostgreSQL/Testcontainers si Docker está disponible, empaqueta la aplicación y verifica el formato Java. Si Docker no está disponible, las pruebas PostgreSQL se omiten; no deben considerarse aprobadas. GitHub Actions ejecuta Maven, valida la configuración de Compose e inicia la aplicación con PostgreSQL.
+El comando compila con Java 25, ejecuta pruebas unitarias y MVC/seguridad, ejecuta pruebas de integración PostgreSQL/Testcontainers si Docker está disponible, empaqueta la aplicación y verifica el formato Java. Si Docker no está disponible, las pruebas PostgreSQL se omiten; no deben considerarse aprobadas. GitHub Actions ejecuta Maven, valida la configuración de Compose e inicia la aplicación con PostgreSQL.
 
 ## Mapa del repositorio
 

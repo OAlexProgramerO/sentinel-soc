@@ -6,7 +6,7 @@
 |---|---|
 | Name | Sentinel SOC |
 | Type | Defensive security operations backend/API platform |
-| Owner-mandated stack | Java 21 + Spring Boot |
+| Owner-mandated stack | Java 25 LTS + Spring Boot |
 | Initial status | `V0.0.0` — planning and architecture |
 | Stable-release target | `V1.0.0` |
 | Planned repository | `OAlexProgramerO/sentinel-soc` |
@@ -44,7 +44,7 @@ These roles are initial hypotheses. The Phase 0 analysis must define concrete pe
 
 ## Constraints and assumptions
 
-- Java 21 is an owner requirement.
+- Java 25 LTS is the owner-approved runtime baseline.
 - Spring Boot is the required backend framework.
 - The Angular console will be a separate project named `sentinel-console`.
 - Real organizational, customer, user, or infrastructure data is out of scope for the public demo.

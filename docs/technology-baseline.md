@@ -1,13 +1,13 @@
 # Technology baseline
 
-**Verification date:** 2026-12-05. This is a proposed baseline for implementation planning, not a claim that dependencies have already been installed or tested. The owner-mandated runtime baseline is Java 21.
+**Verification date:** 2026-12-18. This baseline reflects the active project configuration. Java 25 LTS is the owner-approved runtime baseline; the application toolchain, container runtime, and CI use JDK 25.
 
-## Proposed selections
+## Current selections and open items
 
 | Area | Recommendation | Version/status | Reason and operational note |
 |---|---|---|---|
-| Runtime | Eclipse Temurin JDK | 21 LTS line; patch pinned by implementation CI and local toolchain | Java 21 is owner-mandated. The workspace has Temurin 21 installed, but the patch build is not established as the project-wide pin. |
-| Framework | Spring Boot | **4.2.0** (released 2026-11-19) | Released 2026-11-19. Java 21 is within the documented Java 17–27 range; Spring Framework 7.1.0+ is required. Recheck support window and third-party compatibility before adoption. [System requirements](https://docs.spring.io/spring-boot/system-requirements.html) · [Release](https://github.com/spring-projects/spring-boot/releases/tag/v4.2.0) · [Supported versions](https://github.com/spring-projects/spring-boot/wiki#supported-versions) |
+| Runtime | Eclipse Temurin JDK | 25 LTS line; CI and Maven enforce major version 25 | Java 25 is the latest LTS as of 2026-12-18. The major version is pinned while patch updates remain on the supported Temurin line. [Oracle Java SE roadmap](https://www.oracle.com/java/technologies/java-se-support-roadmap.html) · [Eclipse Temurin](https://adoptium.net/temurin/releases/) |
+| Framework | Spring Boot | **4.1.2** in the active build | Retained for this runtime-only upgrade. The Spring Boot 4.1 line supports Java 17–27; the latest Spring Boot line is not upgraded as part of this change. [4.1 system requirements](https://docs.spring.io/spring-boot/4.1/system-requirements.html) · [4.1.2 release](https://github.com/spring-projects/spring-boot/releases/tag/v4.1.2) |
 | Build | Maven Wrapper | Version pending wrapper generation | Maven has a lower contributor learning/setup burden and a conventional Spring Boot path; Gradle is also viable and officially supported. Use wrapper to pin build behavior and avoid machine-global Maven. Compare Maven 3.6.3+ / Gradle 8.14+ or 9.x for Boot 4.2.0. |
 | Database | PostgreSQL | Exact major pending a supported-version review when implementation begins | Relational constraints and transactions fit the initial workflow. Keep JSONB limited to bounded source-specific attributes. Self-hosted local use avoids a paid service. |
 | Persistence | Spring Data JPA/Hibernate | Exact managed versions come from the selected Boot BOM | Use repositories only where they simplify persistence; domain decisions remain outside persistence entities. Disable schema auto-update outside disposable tests. |
@@ -26,7 +26,7 @@ Maven offers a familiar lifecycle, concise Spring Boot examples, and straightfor
 
 ## Compatibility and verification limits
 
-- Spring Boot 4.2.0 was released 2026-11-19. Official system requirements list Java 17 through 27 and build support for Maven 3.6.3+ and Gradle 8.14+ / 9.x; Java 21 is compatible. The official project wiki identifies 4.0 and 4.1 as actively maintained, so support status for 4.2 should be rechecked before implementation.
+- Spring Boot 4.1.2 is used by the active build. The official Spring Boot 4.1 system requirements document Java 17 through 27, so Java 25 is within the supported runtime range. The 4.2.0 line also documents Java 17 through 27 but is not part of this runtime upgrade. [Spring Boot 4.1 system requirements](https://docs.spring.io/spring-boot/4.1/system-requirements.html) · [Spring Boot 4.2 system requirements](https://docs.spring.io/spring-boot/system-requirements.html)
 - A framework release's system requirements do not prove every third-party library has compatible Boot 4 support. Resolve this through dependency management and a clean build before adopting integrations.
 - PostgreSQL, Flyway, OIDC provider, OpenAPI tooling, and CI action versions are deliberately not pinned here without an implementation-level compatibility check. They remain pending, not implicitly approved.
 - Verify licenses, support windows, release notes, and advisories at the time exact versions are pinned. Use official upstream project documentation as the source of truth.

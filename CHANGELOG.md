@@ -2,6 +2,16 @@
 
 All notable changes are documented here. The project follows Semantic Versioning principles; milestones before 1.0.0 are not stable production releases.
 
+## [Unreleased]
+
+### Changed
+
+- Upgraded the enforced Java runtime baseline to Java 25 LTS across Maven, the application container, CI, and current documentation.
+
+### Validation
+
+- Temurin JDK 25.0.2 `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed: 165 tests, 0 failures, 0 errors, and 22 Docker-dependent PostgreSQL/Testcontainers tests skipped because Docker is unavailable.
+
 ## [0.4.1] - 2026-12-18
 
 Documentation maintenance release.
