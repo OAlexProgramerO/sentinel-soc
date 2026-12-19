@@ -12,6 +12,11 @@ Documentation maintenance release.
 - Updated the English and Spanish README status, standalone Spanish guide, implementation roadmap, and verification record to reflect delivered `V0.4.0` authorization coverage without implying that detection or ingestion features exist.
 - Kept all backend behavior, authorization policy, security controls, database behavior, and CI workflows unchanged.
 
+### Validation
+
+- Java 21 `mvnw.cmd clean verify` passed locally with 165 tests, 0 failures, 0 errors, and 22 Docker-dependent PostgreSQL/Testcontainers tests skipped because Docker is unavailable. Packaging and Spotless passed.
+- Hosted [GitHub Actions run 50425830163](https://github.com/OAlexProgramerO/sentinel-soc/actions/runs/50425830163) passed Maven verification, Compose validation, PostgreSQL/application startup, and test report upload.
+
 ## [0.4.0] - 2026-12-17
 
 Authorization verification release.
