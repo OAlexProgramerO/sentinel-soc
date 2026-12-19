@@ -831,6 +831,36 @@ class FoundationPostgresIntegrationTest {
   }
 
   @Test
+  void failedAuditAppendRollsBackTheAssetUpdate() {
+    UUID actorId =
+        actorIdentityService.resolveActorId(
+            new ExternalSubject(
+                URI.create("https://identity.example.test"), "failed-update-audit-append"));
+    Asset registered =
+        assetService.register("Update rollback fixture", AssetType.SERVER, "Original", actorId);
+    UUID missingActorId = UUID.randomUUID();
+    Long auditCountBefore =
+        jdbcTemplate.queryForObject(
+            "SELECT count(*) FROM sentinel.audit_entries WHERE target_id = ?",
+            Long.class,
+            registered.id());
+
+    assertThatThrownBy(
+            () ->
+                assetService.update(
+                    registered.id(), "Changed", AssetType.APPLICATION, null, missingActorId))
+        .isInstanceOf(DataAccessException.class);
+
+    assertThat(assetRepository.findById(registered.id())).contains(registered);
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM sentinel.audit_entries WHERE target_id = ?",
+                Long.class,
+                registered.id()))
+        .isEqualTo(auditCountBefore);
+  }
+
+  @Test
   void rejectsChangesAfterAnAssetIsDeactivatedWithoutAddingAuditRows() {
     UUID actorId =
         actorIdentityService.resolveActorId(
