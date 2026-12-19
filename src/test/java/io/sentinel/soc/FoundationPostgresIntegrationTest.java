@@ -838,6 +838,7 @@ class FoundationPostgresIntegrationTest {
                 URI.create("https://identity.example.test"), "failed-update-audit-append"));
     Asset registered =
         assetService.register("Update rollback fixture", AssetType.SERVER, "Original", actorId);
+    Asset persistedBeforeUpdate = assetRepository.findById(registered.id()).orElseThrow();
     UUID missingActorId = UUID.randomUUID();
     Long auditCountBefore =
         jdbcTemplate.queryForObject(
@@ -851,7 +852,35 @@ class FoundationPostgresIntegrationTest {
                     registered.id(), "Changed", AssetType.APPLICATION, null, missingActorId))
         .isInstanceOf(DataAccessException.class);
 
-    assertThat(assetRepository.findById(registered.id())).contains(registered);
+    assertThat(assetRepository.findById(registered.id())).contains(persistedBeforeUpdate);
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM sentinel.audit_entries WHERE target_id = ?",
+                Long.class,
+                registered.id()))
+        .isEqualTo(auditCountBefore);
+  }
+
+  @Test
+  void failedAuditAppendRollsBackAssetDeactivation() {
+    UUID actorId =
+        actorIdentityService.resolveActorId(
+            new ExternalSubject(
+                URI.create("https://identity.example.test"), "failed-deactivation-audit-append"));
+    Asset registered =
+        assetService.register("Deactivation rollback fixture", AssetType.SERVER, null, actorId);
+    Asset persistedBeforeDeactivation = assetRepository.findById(registered.id()).orElseThrow();
+    UUID missingActorId = UUID.randomUUID();
+    Long auditCountBefore =
+        jdbcTemplate.queryForObject(
+            "SELECT count(*) FROM sentinel.audit_entries WHERE target_id = ?",
+            Long.class,
+            registered.id());
+
+    assertThatThrownBy(() -> assetService.deactivate(registered.id(), missingActorId))
+        .isInstanceOf(DataAccessException.class);
+
+    assertThat(assetRepository.findById(registered.id())).contains(persistedBeforeDeactivation);
     assertThat(
             jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM sentinel.audit_entries WHERE target_id = ?",
