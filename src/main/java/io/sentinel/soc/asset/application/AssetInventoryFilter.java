@@ -11,7 +11,7 @@ public record AssetInventoryFilter(AssetType assetType, AssetStatus status, Stri
 
   public AssetInventoryFilter {
     if (search != null && search.codePointCount(0, search.length()) > MAX_SEARCH_LENGTH) {
-      throw new AssetInventoryFilterException();
+      throw new AssetInventoryFilterException("search", "Must not exceed 128 Unicode code points.");
     }
     if (search != null) {
       search = search.strip();
@@ -45,7 +45,7 @@ public record AssetInventoryFilter(AssetType assetType, AssetStatus status, Stri
     try {
       return AssetType.valueOf(assetType);
     } catch (IllegalArgumentException exception) {
-      throw new AssetInventoryFilterException();
+      throw new AssetInventoryFilterException("assetType", "Unsupported asset type.");
     }
   }
 
@@ -56,7 +56,7 @@ public record AssetInventoryFilter(AssetType assetType, AssetStatus status, Stri
     try {
       return AssetStatus.valueOf(status);
     } catch (IllegalArgumentException exception) {
-      throw new AssetInventoryFilterException();
+      throw new AssetInventoryFilterException("status", "Unsupported lifecycle status.");
     }
   }
 }

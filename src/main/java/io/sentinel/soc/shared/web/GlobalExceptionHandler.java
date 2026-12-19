@@ -9,10 +9,14 @@ import io.sentinel.soc.asset.domain.AuditEventNotFoundException;
 import io.sentinel.soc.shared.security.IdentityMappingException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.ElementKind;
+import jakarta.validation.Path;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.MethodParameter;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
@@ -21,6 +25,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
+import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -39,10 +44,10 @@ public class GlobalExceptionHandler {
   public ResponseEntity<ProblemDetail> handleInvalidArgument(
       MethodArgumentNotValidException exception, HttpServletRequest request) {
     List<ProblemDetailsFactory.ValidationError> errors =
-        exception.getBindingResult().getFieldErrors().stream()
-            .map(GlobalExceptionHandler::toValidationError)
-            .sorted(Comparator.comparing(ProblemDetailsFactory.ValidationError::field))
-            .toList();
+        sorted(
+            exception.getBindingResult().getFieldErrors().stream()
+                .map(GlobalExceptionHandler::toValidationError)
+                .toList());
     return response(
         HttpStatus.BAD_REQUEST,
         "Request validation failed",
@@ -52,16 +57,51 @@ public class GlobalExceptionHandler {
         errors);
   }
 
-  @ExceptionHandler({ConstraintViolationException.class, HandlerMethodValidationException.class})
+  @ExceptionHandler(ConstraintViolationException.class)
   public ResponseEntity<ProblemDetail> handleConstraintViolation(
-      Exception exception, HttpServletRequest request) {
+      ConstraintViolationException exception, HttpServletRequest request) {
+    List<ProblemDetailsFactory.ValidationError> errors = new ArrayList<>();
+    exception
+        .getConstraintViolations()
+        .forEach(violation -> {
+          String field =
+              java.util.stream.StreamSupport.stream(
+                      violation.getPropertyPath().spliterator(), false)
+                  .filter(node -> node.getKind() == ElementKind.PARAMETER)
+                  .map(Path.Node::getName)
+                  .findFirst()
+                  .orElse(null);
+          if (field != null) {
+            errors.add(new ProblemDetailsFactory.ValidationError(field, violation.getMessage()));
+          }
+        });
     return response(
         HttpStatus.BAD_REQUEST,
         "Request validation failed",
         "One or more request values are invalid.",
         "VALIDATION_FAILED",
         request,
-        List.of());
+        sorted(errors));
+  }
+
+  @ExceptionHandler(HandlerMethodValidationException.class)
+  public ResponseEntity<ProblemDetail> handleHandlerMethodValidation(
+      HandlerMethodValidationException exception, HttpServletRequest request) {
+    List<ProblemDetailsFactory.ValidationError> errors =
+        exception.getParameterValidationResults().stream()
+            .flatMap(result ->
+                result.getResolvableErrors().stream()
+                    .map(error ->
+                        new ProblemDetailsFactory.ValidationError(
+                            parameterName(result), safeMessage(error.getDefaultMessage()))))
+            .toList();
+    return response(
+        HttpStatus.BAD_REQUEST,
+        "Request validation failed",
+        "One or more request values are invalid.",
+        "VALIDATION_FAILED",
+        request,
+        sorted(errors));
   }
 
   @ExceptionHandler(HttpMessageNotReadableException.class)
@@ -85,19 +125,33 @@ public class GlobalExceptionHandler {
         "One or more request parameters are invalid.",
         "INVALID_PARAMETER",
         request,
-        List.of());
+        List.of(new ProblemDetailsFactory.ValidationError(exception.getName(), "Invalid value.")));
   }
 
-  @ExceptionHandler({AssetInventoryFilterException.class, AssetAuditHistoryFilterException.class})
-  public ResponseEntity<ProblemDetail> handleInvalidAssetFilter(
-      RuntimeException exception, HttpServletRequest request) {
+  @ExceptionHandler(AssetInventoryFilterException.class)
+  public ResponseEntity<ProblemDetail> handleInvalidInventoryFilter(
+      AssetInventoryFilterException exception, HttpServletRequest request) {
     return response(
         HttpStatus.BAD_REQUEST,
         "Invalid asset filter",
         "One or more asset filter values are invalid.",
         "INVALID_PARAMETER",
         request,
-        List.of());
+        List.of(
+            new ProblemDetailsFactory.ValidationError(exception.field(), exception.getMessage())));
+  }
+
+  @ExceptionHandler(AssetAuditHistoryFilterException.class)
+  public ResponseEntity<ProblemDetail> handleInvalidAuditHistoryFilter(
+      AssetAuditHistoryFilterException exception, HttpServletRequest request) {
+    return response(
+        HttpStatus.BAD_REQUEST,
+        "Invalid asset filter",
+        "One or more asset filter values are invalid.",
+        "INVALID_PARAMETER",
+        request,
+        List.of(
+            new ProblemDetailsFactory.ValidationError(exception.field(), exception.getMessage())));
   }
 
   @ExceptionHandler({NoHandlerFoundException.class, NoResourceFoundException.class})
@@ -202,9 +256,27 @@ public class GlobalExceptionHandler {
   }
 
   private static ProblemDetailsFactory.ValidationError toValidationError(FieldError error) {
-    String message =
-        error.getDefaultMessage() == null ? "Invalid value." : error.getDefaultMessage();
-    return new ProblemDetailsFactory.ValidationError(error.getField(), message);
+    return new ProblemDetailsFactory.ValidationError(
+        error.getField(), safeMessage(error.getDefaultMessage()));
+  }
+
+  private static String parameterName(ParameterValidationResult result) {
+    MethodParameter parameter = result.getMethodParameter();
+    String name = parameter.getParameterName();
+    return name == null ? "parameter" : name;
+  }
+
+  private static String safeMessage(String message) {
+    return message == null ? "Invalid value." : message;
+  }
+
+  private static List<ProblemDetailsFactory.ValidationError> sorted(
+      List<ProblemDetailsFactory.ValidationError> errors) {
+    return errors.stream()
+        .sorted(
+            Comparator.comparing(ProblemDetailsFactory.ValidationError::field)
+                .thenComparing(ProblemDetailsFactory.ValidationError::message))
+        .toList();
   }
 
   private static ResponseEntity<ProblemDetail> response(

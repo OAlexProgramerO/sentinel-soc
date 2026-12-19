@@ -6,6 +6,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -255,12 +256,13 @@ class AssetControllerWebMvcTest {
 
   @ParameterizedTest
   @CsvSource({
-    "UNKNOWN,,",
-    "ASSET_REGISTERED,not-a-date,",
-    "ASSET_UPDATED,2026-12-12T18:00:00Z,2026-12-12T17:00:00Z"
+    "UNKNOWN,,,eventType",
+    "ASSET_REGISTERED,not-a-date,,from",
+    "ASSET_UPDATED,,not-a-date,to",
+    "ASSET_UPDATED,2026-12-12T18:00:00Z,2026-12-12T17:00:00Z,from"
   })
   void rejectsUnsupportedEventTypesMalformedTimesAndReversedRanges(
-      String eventType, String from, String to) throws Exception {
+      String eventType, String from, String to, String invalidField) throws Exception {
     var request = get("/api/v1/assets/{assetId}/audit-history", UUID.randomUUID());
     if (eventType != null) {
       request.queryParam("eventType", eventType);
@@ -276,6 +278,7 @@ class AssetControllerWebMvcTest {
         .perform(request.with(authentication(SentinelRole.ASSET_READ)))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("INVALID_PARAMETER"))
+        .andExpect(jsonPath("$.errors[0].field").value(invalidField))
         .andExpect(jsonPath("$.requestId").exists());
 
     verifyNoInteractions(assetService);
@@ -433,6 +436,9 @@ class AssetControllerWebMvcTest {
                 .with(authentication(SentinelRole.ASSET_READ)))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("INVALID_PARAMETER"))
+        .andExpect(jsonPath("$.errors[0].field").value("assetType"))
+        .andExpect(jsonPath("$.errors[0].message").value("Unsupported asset type."))
+        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
         .andExpect(jsonPath("$.requestId").exists());
 
     verifyNoInteractions(assetService);
@@ -465,6 +471,7 @@ class AssetControllerWebMvcTest {
                 .with(authentication(SentinelRole.ASSET_READ)))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("INVALID_PARAMETER"))
+        .andExpect(jsonPath("$.errors[0].field").value("status"))
         .andExpect(jsonPath("$.requestId").exists());
 
     verifyNoInteractions(assetService);
@@ -512,6 +519,9 @@ class AssetControllerWebMvcTest {
                 .with(authentication(SentinelRole.ASSET_READ)))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("INVALID_PARAMETER"))
+        .andExpect(jsonPath("$.errors[0].field").value("search"))
+        .andExpect(
+            jsonPath("$.errors[0].message").value("Must not exceed 128 Unicode code points."))
         .andExpect(jsonPath("$.detail").value("One or more asset filter values are invalid."));
 
     verifyNoInteractions(assetService);
@@ -526,14 +536,16 @@ class AssetControllerWebMvcTest {
                 .with(authentication(SentinelRole.ASSET_READ)))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("INVALID_PARAMETER"))
+        .andExpect(jsonPath("$.errors[0].field").value("page"))
         .andExpect(jsonPath("$.requestId").exists());
 
     verifyNoInteractions(assetService);
   }
 
   @ParameterizedTest
-  @CsvSource({"-1, 10", "1001, 10", "0, 0", "0, 101"})
-  void rejectsPaginationOutsideDocumentedBounds(int page, int size) throws Exception {
+  @CsvSource({"-1, 10, page", "1001, 10, page", "0, 0, size", "0, 101, size"})
+  void rejectsPaginationOutsideDocumentedBounds(int page, int size, String invalidField)
+      throws Exception {
     mockMvc
         .perform(
             get("/api/v1/assets")
@@ -542,6 +554,8 @@ class AssetControllerWebMvcTest {
                 .with(authentication(SentinelRole.ASSET_READ)))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+        .andExpect(jsonPath("$.errors[0].field").value(invalidField))
+        .andExpect(jsonPath("$.errors[0].message").exists())
         .andExpect(jsonPath("$.requestId").exists());
 
     verifyNoInteractions(assetService);
@@ -553,6 +567,7 @@ class AssetControllerWebMvcTest {
         .perform(get("/api/v1/assets/not-a-uuid").with(authentication(SentinelRole.ASSET_READ)))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("INVALID_PARAMETER"))
+        .andExpect(jsonPath("$.errors[0].field").value("assetId"))
         .andExpect(jsonPath("$.requestId").exists());
 
     verifyNoInteractions(assetService);
