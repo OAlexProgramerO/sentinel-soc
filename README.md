@@ -2,7 +2,7 @@
 
 **Defensive Security Operations Center backend · Java 21 · Spring Boot**
 
-Sentinel SOC is a defensive backend and versioned REST API. The long-term goal is to receive authorized security events, normalize them, evaluate explainable detection rules, and support alert triage and incident investigation. The current product is an early foundation: as of **V0.4.0**, the implemented domain is a synthetic asset registry and its audit trail. Asset name and description limits count Unicode code points consistently across the API, Java validation, and PostgreSQL. It is not a complete SOC, SIEM, EDR, or XDR product, and it is not certified for production use.
+Sentinel SOC is a defensive backend and versioned REST API. The long-term goal is to receive authorized security events, normalize them, evaluate explainable detection rules, and support alert triage and incident investigation. The current product is an early foundation: as of **V0.4.1**, the implemented domain is a synthetic asset registry and its audit trail. Asset name and description limits count Unicode code points consistently across the API, Java validation, and PostgreSQL. It is not a complete SOC, SIEM, EDR, or XDR product, and it is not certified for production use.
 
 The Angular console `sentinel-console` is a separate future project. This repository contains no frontend and does not depend on `sentinel-console` or other roadmap projects.
 
@@ -86,7 +86,7 @@ Versions below reflect the current build and local container configuration, rath
 
 The Maven dependency-management BOM supplies versions for dependencies not independently pinned in `pom.xml`.
 
-## Implemented capabilities through V0.4.0
+## Implemented capabilities through V0.4.1
 
 | Release | Implemented capability |
 |---|---|
@@ -99,6 +99,7 @@ The Maven dependency-management BOM supplies versions for dependencies not indep
 | `V0.3.0` | Asset name and description limits count Unicode code points consistently with PostgreSQL; integration coverage verifies active/inactive inventory results across deactivation. |
 | `V0.3.1` | Updated CI actions to maintained Node.js 24 releases; Maven, tests, Compose validation, and PostgreSQL startup behavior are preserved. |
 | `V0.4.0` | Verified ADMIN/ANALYST/AUDITOR permissions across existing asset routes, including deny-by-default handling and safe authorization errors. |
+| `V0.4.1` | Aligned release metadata and synchronized README, changelog, roadmap, OpenAPI, and verification documentation; no backend functionality changed. |
 
 ### API routes
 
@@ -220,12 +221,12 @@ The following is the proposed roadmap, not delivered functionality:
 
 | Milestone | Proposed next capability |
 |---|---|
-| `V0.4.0` | Versioned deterministic detection rules and explainable match evidence. |
-| `V0.5.0` | Alert creation, lifecycle, and authorized triage. |
-| `V0.6.0` | Basic incident workflow, links, notes, timeline, and audit views for future incident/event capabilities. |
-| `V0.7.0` | Operational metrics, retention decisions, and backup/restore guidance. |
-| `V0.8.0` | Security and performance hardening based on measured behavior and threat review. |
-| `V0.9.0` | Release-candidate contract and end-to-end installation validation. |
+| `V0.5.0` | Versioned deterministic detection rules and explainable match evidence. |
+| `V0.6.0` | Alert creation, lifecycle, and authorized triage. |
+| `V0.7.0` | Basic incident workflow, links, notes, timeline, and audit views for future incident/event capabilities. |
+| `V0.8.0` | Operational metrics, retention decisions, and backup/restore guidance. |
+| `V0.9.0` | Security and performance hardening based on measured behavior and threat review. |
+| `V0.10.0` | Release-candidate contract and end-to-end installation validation. |
 | `V1.0.0` | Stable release only after owner-approved requirements and verification evidence pass. |
 
 See the [implementation roadmap](docs/implementation-roadmap.md), [project scope](docs/01-product-scope.md), and [verification record](docs/verification-record.md). Roadmap diagrams and module descriptions are proposals unless explicitly marked implemented.
@@ -242,7 +243,7 @@ No repository license has been selected. Technical source, API contracts, and en
 
 **Backend defensivo de Centro de Operaciones de Seguridad · Java 21 · Spring Boot**
 
-Sentinel SOC es un backend defensivo y una API REST versionada. El objetivo a largo plazo es recibir eventos de seguridad autorizados, normalizarlos, evaluar reglas de detección explicables y permitir la clasificación de alertas y la investigación de incidentes. El producto actual es una base inicial: en **V0.4.0**, el dominio implementado es un registro sintético de activos y su historial de auditoría. Los límites del nombre y la descripción cuentan puntos de código Unicode de forma coherente en la API, la validación Java y PostgreSQL. No es un SOC, SIEM, EDR o XDR completo ni está certificado para uso en producción.
+Sentinel SOC es un backend defensivo y una API REST versionada. El objetivo a largo plazo es recibir eventos de seguridad autorizados, normalizarlos, evaluar reglas de detección explicables y permitir la clasificación de alertas y la investigación de incidentes. El producto actual es una base inicial: en **V0.4.1**, el dominio implementado es un registro sintético de activos y su historial de auditoría. Los límites del nombre y la descripción cuentan puntos de código Unicode de forma coherente en la API, la validación Java y PostgreSQL. No es un SOC, SIEM, EDR o XDR completo ni está certificado para uso en producción.
 
 La consola Angular `sentinel-console` es un proyecto futuro separado. Este repositorio no contiene frontend y no depende de `sentinel-console` ni de otros proyectos de la hoja de ruta.
 
@@ -326,7 +327,7 @@ Las versiones siguientes reflejan la compilación y la configuración de contene
 
 El BOM de gestión de dependencias de Maven proporciona las versiones de las dependencias que no están fijadas por separado en `pom.xml`.
 
-## Funcionalidades implementadas hasta V0.4.0
+## Funcionalidades implementadas hasta V0.4.1
 
 | Versión | Capacidad implementada |
 |---|---|
@@ -339,6 +340,7 @@ El BOM de gestión de dependencias de Maven proporciona las versiones de las dep
 | `V0.3.0` | Los límites del nombre y la descripción cuentan puntos de código Unicode de forma coherente con PostgreSQL; las pruebas de integración verifican los resultados del inventario activo/inactivo al desactivar un activo. |
 | `V0.3.1` | Acciones de CI actualizadas a versiones mantenidas con Node.js 24; se conserva el comportamiento de Maven, las pruebas, Compose y PostgreSQL. |
 | `V0.4.0` | Verificación de permisos de ADMIN/ANALYST/AUDITOR en las rutas existentes de activos, incluido el rechazo por defecto y errores de autorización seguros. |
+| `V0.4.1` | Metadatos de versión alineados y documentación README, changelog, hoja de ruta, OpenAPI y registro de verificación sincronizados; no cambió la funcionalidad del backend. |
 
 ### Rutas API
 
@@ -460,12 +462,12 @@ La siguiente hoja de ruta es propuesta, no funcionalidad entregada:
 
 | Versión | Capacidad propuesta |
 |---|---|
-| `V0.4.0` | Reglas de detección deterministas y versionadas, con evidencia explicable. |
-| `V0.5.0` | Creación, ciclo de vida y clasificación autorizada de alertas. |
-| `V0.6.0` | Flujo básico de incidentes, relaciones, notas, cronología y vistas de auditoría para futuras capacidades de incidentes/eventos. |
-| `V0.7.0` | Métricas operativas, decisiones de retención e instrucciones de respaldo/restauración. |
-| `V0.8.0` | Fortalecimiento de seguridad y rendimiento basado en mediciones y revisión de amenazas. |
-| `V0.9.0` | Contrato candidato a release y validación de instalación de extremo a extremo. |
+| `V0.5.0` | Reglas de detección deterministas y versionadas, con evidencia explicable. |
+| `V0.6.0` | Creación, ciclo de vida y clasificación autorizada de alertas. |
+| `V0.7.0` | Flujo básico de incidentes, relaciones, notas, cronología y vistas de auditoría para futuras capacidades de incidentes/eventos. |
+| `V0.8.0` | Métricas operativas, decisiones de retención e instrucciones de respaldo/restauración. |
+| `V0.9.0` | Fortalecimiento de seguridad y rendimiento basado en mediciones y revisión de amenazas. |
+| `V0.10.0` | Contrato candidato a release y validación de instalación de extremo a extremo. |
 | `V1.0.0` | Versión estable solo cuando se cumplan los requisitos aprobados por el propietario y su evidencia de verificación. |
 
 Consulta la [hoja de ruta de implementación](docs/implementation-roadmap.md), el [alcance del proyecto](docs/01-product-scope.md) y el [registro de verificación](docs/verification-record.md). Los diagramas y descripciones de módulos de la hoja de ruta son propuestas salvo que se indiquen explícitamente como implementados.

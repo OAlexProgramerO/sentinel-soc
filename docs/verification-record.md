@@ -1,5 +1,13 @@
 # Verification record
 
+## V0.4.1 documentation maintenance — 2026-12-18
+
+- Confirmed the official `C:\Github\sentinel-soc` checkout on `main`, aligned with `origin/main`, before the maintenance work.
+- Aligned Maven, runtime build metadata, OpenAPI metadata/example, and test expectations with `0.4.1`. No backend authorization, database, application, security, or CI behavior was changed.
+- Updated synchronized English/Spanish README status, the standalone Spanish README, CHANGELOG, implementation roadmap, and this verification record. The roadmap now identifies V0.4.0 as delivered authorization verification and V0.4.1 as documentation maintenance; detection remains proposed from V0.5.0 onward.
+- Temurin JDK 21.0.11 `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed: 165 tests, 0 failures, 0 errors, 22 Docker-dependent PostgreSQL/Testcontainers tests skipped locally because Docker is unavailable. Packaging produced `sentinel-soc-0.4.1.jar`; Spotless passed.
+- `git diff --check` passed. Annotated tag and GitHub Release are pending after final documentation commit CI and remote publication.
+
 ## V0.4.0 authorization matrix verification — 2026-12-17
 
 - Starting checkout was official `C:\\Github\\sentinel-soc`, `main`, clean and aligned with `origin/main` at `602ae09d94e2b3a9cd08ef92992d52d29f1427f0`.

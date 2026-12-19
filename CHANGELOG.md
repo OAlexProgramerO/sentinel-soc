@@ -2,6 +2,16 @@
 
 All notable changes are documented here. The project follows Semantic Versioning principles; milestones before 1.0.0 are not stable production releases.
 
+## [0.4.1] - 2026-12-18
+
+Documentation maintenance release.
+
+### Changed
+
+- Aligned the Maven build, runtime application information, OpenAPI contract, and test expectations with release `0.4.1`.
+- Updated the English and Spanish README status, standalone Spanish guide, implementation roadmap, and verification record to reflect delivered `V0.4.0` authorization coverage without implying that detection or ingestion features exist.
+- Kept all backend behavior, authorization policy, security controls, database behavior, and CI workflows unchanged.
+
 ## [0.4.0] - 2026-12-17
 
 Authorization verification release.
