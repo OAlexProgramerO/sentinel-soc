@@ -542,18 +542,17 @@ class FoundationPostgresIntegrationTest {
             get("/api/v1/assets/{assetId}/audit-history", assetId)
                 .with(readActor)
                 .queryParam("page", "0")
-                .queryParam("size", "2"))
+                .queryParam("size", "1"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.items.length()").value(2))
+        .andExpect(jsonPath("$.items.length()").value(1))
         .andExpect(jsonPath("$.items[0].action").value("ASSET_REGISTERED"))
         .andExpect(jsonPath("$.items[0].occurredAt").value("2026-12-11T12:01:00Z"))
         .andExpect(jsonPath("$.items[0].actorId").doesNotExist())
         .andExpect(jsonPath("$.items[0].id").doesNotExist())
         .andExpect(jsonPath("$.items[0].targetId").doesNotExist())
         .andExpect(jsonPath("$.items[0].outcome").doesNotExist())
-        .andExpect(jsonPath("$.items[1].action").value("ASSET_UPDATED"))
         .andExpect(jsonPath("$.page").value(0))
-        .andExpect(jsonPath("$.size").value(2))
+        .andExpect(jsonPath("$.size").value(1))
         .andExpect(jsonPath("$.totalElements").value(3))
         .andExpect(jsonPath("$.hasNext").value(true));
 
@@ -562,7 +561,20 @@ class FoundationPostgresIntegrationTest {
             get("/api/v1/assets/{assetId}/audit-history", assetId)
                 .with(readActor)
                 .queryParam("page", "1")
-                .queryParam("size", "2"))
+                .queryParam("size", "1"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.items.length()").value(1))
+        .andExpect(jsonPath("$.items[0].action").value("ASSET_UPDATED"))
+        .andExpect(jsonPath("$.items[0].occurredAt").value("2026-12-11T12:01:00Z"))
+        .andExpect(jsonPath("$.totalElements").value(3))
+        .andExpect(jsonPath("$.hasNext").value(true));
+
+    mockMvc
+        .perform(
+            get("/api/v1/assets/{assetId}/audit-history", assetId)
+                .with(readActor)
+                .queryParam("page", "2")
+                .queryParam("size", "1"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.items.length()").value(1))
         .andExpect(jsonPath("$.items[0].action").value("ASSET_DEACTIVATED"))
@@ -936,7 +948,7 @@ class FoundationPostgresIntegrationTest {
     mockMvc
         .perform(get("/api/v1/info"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.version").value("0.5.1"));
+        .andExpect(jsonPath("$.version").value("0.5.2"));
     mockMvc
         .perform(get("/api/v1/health/ready"))
         .andExpect(status().isOk())

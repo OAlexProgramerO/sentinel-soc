@@ -1,8 +1,10 @@
 openapi: 3.1.0
 info:
   title: Sentinel SOC API
-  version: 0.5.1
+  version: 0.5.2
   description: |
+    V0.5.2 verifies stable audit-history pagination across records with tied timestamps.
+    The existing query orders by occurred_at ASC and then id ASC; no routes or SOC capabilities were added.
     V0.5.1 improves validation feedback for the existing asset API without adding SOC capabilities.
     Invalid request parameters include safe field-specific errors when the field can be identified.
     V0.4.0 verified authorization coverage across existing asset operations. The bearerAuth requirement
@@ -486,7 +488,7 @@ components:
       required: [name, version, apiBasePath]
       properties:
         name: { type: string, example: Sentinel SOC }
-        version: { type: string, example: 0.5.1 }
+        version: { type: string, example: 0.5.2 }
         apiBasePath: { type: string, example: /api/v1 }
     Health:
       type: object

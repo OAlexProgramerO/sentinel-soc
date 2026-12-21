@@ -107,7 +107,7 @@ class SecurityWebMvcTest {
   void appliesReadAndManagePermissionsToEveryAssetRoute(SentinelRole role) throws Exception {
     given(applicationInfoService.getInformation())
         .willReturn(
-            new ApplicationInfoService.ApplicationInfoResponse("Sentinel SOC", "0.5.1", "/api/v1"));
+            new ApplicationInfoService.ApplicationInfoResponse("Sentinel SOC", "0.5.2", "/api/v1"));
     var principal =
         new SentinelPrincipal(
             java.util.UUID.randomUUID(),
