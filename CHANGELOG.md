@@ -2,6 +2,17 @@
 
 All notable changes are documented here. The project follows Semantic Versioning principles; milestones before 1.0.0 are not stable production releases.
 
+## [0.5.2] - 2026-12-20
+
+### Tests
+
+- Added PostgreSQL-backed API coverage for page boundaries that split audit entries sharing the same timestamp, asserting stable `id ASC` ordering across successive pages.
+- Confirmed the existing audit-history query already orders by `occurred_at ASC, id ASC`; no persistence or runtime behavior change was needed.
+
+### Validation
+
+- Temurin JDK 25.0.2 `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed: 170 tests, 0 failures, 0 errors, and 0 skips, including all 24 PostgreSQL/Testcontainers tests.
+
 ## [0.5.1] - 2026-12-19
 
 ### Changed

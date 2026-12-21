@@ -1,5 +1,13 @@
 # Verification record
 
+## V0.5.2 audit-history pagination stability — 2026-12-20
+
+- Confirmed `C:\Github\sentinel-soc` on `main`, clean and aligned with `origin/main` at `de5558758e81a0ecebd7aece08c163d54e9a631b`.
+- `AuditEntryRepository` already orders audit history by `occurred_at ASC, id ASC`, as specified in the existing audit-history contract. No production query or data-structure change was justified.
+- Extended the PostgreSQL-backed HTTP integration test to use page size 1 with two entries sharing a timestamp, inserted in reverse UUID order. Successive pages return the entries in ascending UUID order, followed by the later timestamp.
+- The first focused test invocation was skipped because Docker Desktop was stopped. After starting Docker Desktop, the focused test passed with 0 failures and 0 skips. Full Temurin JDK 25.0.2 `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed: 170 tests, 0 failures, 0 errors, and 0 skips, including all 24 PostgreSQL/Testcontainers tests.
+- OpenAPI metadata now reports `0.5.2`. Hosted CI and publication are verified separately before release.
+
 ## V0.5.1 API quality and reliability — 2026-12-19
 
 - Confirmed `C:\Github\sentinel-soc` on `main`, starting at `a400257de316d012a6823e02cc13ac73f88dae98`, equal to `origin/main`; preserved the existing Java 25 baseline changes and all unrelated repository content.
