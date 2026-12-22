@@ -2,7 +2,7 @@
 
 **Defensive Security Operations Center backend · Java 25 LTS · Spring Boot**
 
-Sentinel SOC is a defensive backend and versioned REST API. The long-term goal is to receive authorized security events, normalize them, evaluate explainable detection rules, and support alert triage and incident investigation. The current product is an early foundation: as of **V0.5.1**, the implemented domain is a synthetic asset registry and its audit trail. Asset name and description limits count Unicode code points consistently across the API, Java validation, and PostgreSQL. The existing asset API returns safe, field-specific details for invalid request parameters when available. It is not a complete SOC, SIEM, EDR, or XDR product, and it is not certified for production use.
+Sentinel SOC is a defensive backend and versioned REST API. The long-term goal is to receive authorized security events, normalize them, evaluate explainable detection rules, and support alert triage and incident investigation. The current implementation, verified through **V0.5.3**, remains an early foundation: a synthetic asset registry and its audit trail. It does not implement event ingestion or processing, detection rules, alerts, or incident workflows. Asset name and description limits count Unicode code points consistently across the API, Java validation, and PostgreSQL. Invalid asset requests return safe, field-specific details when the field can be identified. The checked-in OpenAPI contract is automatically tested against existing asset and audit routes, parameters, and responses. Sentinel SOC is not a complete SOC, SIEM, EDR, or XDR product, and is not certified for production use.
 
 The Angular console `sentinel-console` is a separate future project. This repository contains no frontend and does not depend on `sentinel-console` or other roadmap projects.
 
@@ -86,7 +86,7 @@ Versions below reflect the current build and local container configuration, rath
 
 The Maven dependency-management BOM supplies versions for dependencies not independently pinned in `pom.xml`.
 
-## Implemented capabilities through V0.5.1
+## Implemented capabilities through V0.5.3
 
 | Release | Implemented capability |
 |---|---|
@@ -101,6 +101,8 @@ The Maven dependency-management BOM supplies versions for dependencies not indep
 | `V0.4.0` | Verified ADMIN/ANALYST/AUDITOR permissions across existing asset routes, including deny-by-default handling and safe authorization errors. |
 | `V0.4.1` | Aligned release metadata and synchronized README, changelog, roadmap, OpenAPI, and verification documentation; no backend functionality changed. |
 | `V0.5.1` | Added safe field-specific validation details for invalid asset parameters and PostgreSQL regression coverage for filtered pagination, transaction rollback, and concurrent lifecycle conflicts. No new SOC capabilities or routes were added. |
+| `V0.5.2` | Verified PostgreSQL audit-history ordering and pagination across pages that split records with identical timestamps. The existing `occurred_at ASC, id ASC` query was already deterministic; no runtime behavior changed. |
+| `V0.5.3` | Added automated checks for the existing asset API's OpenAPI paths, parameters, schemas, and responses; documented the already-implemented safe `500` response. No endpoints or SOC capabilities were added. |
 
 ### API routes
 
@@ -218,17 +220,17 @@ This compiles with Java 25, runs unit and MVC/security tests, runs PostgreSQL/Te
 
 The current release is a small asset and audit foundation. It does **not** implement event ingestion, source registry, event normalization, detection rules, alerts, incident workflows, a frontend, external integrations, or production deployment. No authentication provider is configured. Repository license, identity provider, event volume/size limits, retention, and deployment target remain open decisions; see [Q-004 and the decision register](docs/06-open-decisions.md).
 
-The following is the proposed roadmap, not delivered functionality:
+The following capabilities are proposals, not delivered functionality. The earlier proposed `V0.5.0` detection milestone was not implemented; subsequent `V0.5.x` releases addressed API quality and documentation. Future feature version assignments have not been approved.
 
-| Milestone | Proposed next capability |
+| Proposed capability | Status |
 |---|---|
-| `V0.5.0` | Versioned deterministic detection rules and explainable match evidence. |
-| `V0.6.0` | Alert creation, lifecycle, and authorized triage. |
-| `V0.7.0` | Basic incident workflow, links, notes, timeline, and audit views for future incident/event capabilities. |
-| `V0.8.0` | Operational metrics, retention decisions, and backup/restore guidance. |
-| `V0.9.0` | Security and performance hardening based on measured behavior and threat review. |
-| `V0.10.0` | Release-candidate contract and end-to-end installation validation. |
-| `V1.0.0` | Stable release only after owner-approved requirements and verification evidence pass. |
+| Authorized event ingestion, source registration, and event normalization | Not implemented; schema, source identity, and product decisions remain prerequisites. |
+| Versioned detection rules and explainable match evidence | Not implemented; requires an approved event model and ingestion scope. |
+| Alert lifecycle and authorized triage | Not implemented; depends on approved detection-to-alert behavior. |
+| Incident workflow | Not implemented; scope and closure criteria remain proposals. |
+| Operational metrics, retention, backup/restore, and deployment guidance | Not implemented; decisions and operational evidence are pending. |
+| Security/performance hardening and release-candidate validation | Not implemented as roadmap milestones; require measured behavior, threat review, and end-to-end installation evidence. |
+| Stable `V1.0.0` release | A target only; requires owner-approved requirements and passing verification evidence. |
 
 See the [implementation roadmap](docs/implementation-roadmap.md), [project scope](docs/01-product-scope.md), and [verification record](docs/verification-record.md). Roadmap diagrams and module descriptions are proposals unless explicitly marked implemented.
 
@@ -244,7 +246,7 @@ No repository license has been selected. Technical source, API contracts, and en
 
 **Backend defensivo de Centro de Operaciones de Seguridad · Java 25 LTS · Spring Boot**
 
-Sentinel SOC es un backend defensivo y una API REST versionada. El objetivo a largo plazo es recibir eventos de seguridad autorizados, normalizarlos, evaluar reglas de detección explicables y permitir la clasificación de alertas y la investigación de incidentes. El producto actual es una base inicial: en **V0.5.1**, el dominio implementado es un registro sintético de activos y su historial de auditoría. Los límites del nombre y la descripción cuentan puntos de código Unicode de forma coherente en la API, la validación Java y PostgreSQL. La API existente de activos devuelve detalles seguros y específicos del campo para parámetros inválidos cuando es posible identificarlos. No es un SOC, SIEM, EDR o XDR completo ni está certificado para uso en producción.
+Sentinel SOC es un backend defensivo y una API REST versionada. El objetivo a largo plazo es recibir eventos de seguridad autorizados, normalizarlos, evaluar reglas de detección explicables y permitir la clasificación de alertas y la investigación de incidentes. La implementación actual, verificada hasta **V0.5.3**, sigue siendo una base inicial: un registro sintético de activos y su historial de auditoría. No implementa ingesta ni procesamiento de eventos, reglas de detección, alertas ni flujos de incidentes. Los límites del nombre y la descripción cuentan puntos de código Unicode de forma coherente en la API, la validación Java y PostgreSQL. Las solicitudes inválidas de activos devuelven detalles seguros y específicos del campo cuando es posible identificarlo. El contrato OpenAPI versionado se prueba automáticamente contra las rutas, parámetros y respuestas existentes de activos y auditoría. Sentinel SOC no es un SOC, SIEM, EDR o XDR completo ni está certificado para uso en producción.
 
 La consola Angular `sentinel-console` es un proyecto futuro separado. Este repositorio no contiene frontend y no depende de `sentinel-console` ni de otros proyectos de la hoja de ruta.
 
@@ -328,7 +330,7 @@ Las versiones siguientes reflejan la compilación y la configuración de contene
 
 El BOM de gestión de dependencias de Maven proporciona las versiones de las dependencias que no están fijadas por separado en `pom.xml`.
 
-## Funcionalidades implementadas hasta V0.5.1
+## Funcionalidades implementadas hasta V0.5.3
 
 | Versión | Capacidad implementada |
 |---|---|
@@ -343,6 +345,8 @@ El BOM de gestión de dependencias de Maven proporciona las versiones de las dep
 | `V0.4.0` | Verificación de permisos de ADMIN/ANALYST/AUDITOR en las rutas existentes de activos, incluido el rechazo por defecto y errores de autorización seguros. |
 | `V0.4.1` | Metadatos de versión alineados y documentación README, changelog, hoja de ruta, OpenAPI y registro de verificación sincronizados; no cambió la funcionalidad del backend. |
 | `V0.5.1` | Se añadieron detalles seguros de validación por campo para parámetros inválidos y pruebas PostgreSQL de paginación filtrada, rollback transaccional y conflictos concurrentes del ciclo de vida. No se añadieron capacidades SOC ni rutas nuevas. |
+| `V0.5.2` | Se verificaron con PostgreSQL el orden y la paginación del historial de auditoría cuando páginas consecutivas dividen registros con la misma hora. La consulta existente `occurred_at ASC, id ASC` ya era determinista; no cambió el comportamiento en runtime. |
+| `V0.5.3` | Se añadieron comprobaciones automáticas de rutas, parámetros, esquemas y respuestas OpenAPI para la API existente de activos; se documentó la respuesta segura `500` que ya existía. No se añadieron endpoints ni capacidades SOC. |
 
 ### Rutas API
 
@@ -460,17 +464,17 @@ El comando compila con Java 25, ejecuta pruebas unitarias y MVC/seguridad, ejecu
 
 La versión actual es una base pequeña de activos y auditoría. **No** implementa ingesta de eventos, registro de fuentes, normalización de eventos, reglas de detección, alertas, flujos de incidentes, frontend, integraciones externas ni despliegue de producción. No hay proveedor de autenticación configurado. La licencia, el proveedor de identidad, los límites de volumen/tamaño de eventos, la retención y el destino de despliegue siguen abiertos; consulta [Q-004 y el registro de decisiones](docs/06-open-decisions.md).
 
-La siguiente hoja de ruta es propuesta, no funcionalidad entregada:
+Las siguientes capacidades son propuestas, no funcionalidad entregada. La propuesta anterior de detección para `V0.5.0` no se implementó; las versiones `V0.5.x` posteriores se centraron en calidad de API y documentación. No se han aprobado versiones futuras para asignar a nuevas funcionalidades.
 
-| Versión | Capacidad propuesta |
+| Capacidad propuesta | Estado |
 |---|---|
-| `V0.5.0` | Reglas de detección deterministas y versionadas, con evidencia explicable. |
-| `V0.6.0` | Creación, ciclo de vida y clasificación autorizada de alertas. |
-| `V0.7.0` | Flujo básico de incidentes, relaciones, notas, cronología y vistas de auditoría para futuras capacidades de incidentes/eventos. |
-| `V0.8.0` | Métricas operativas, decisiones de retención e instrucciones de respaldo/restauración. |
-| `V0.9.0` | Fortalecimiento de seguridad y rendimiento basado en mediciones y revisión de amenazas. |
-| `V0.10.0` | Contrato candidato a release y validación de instalación de extremo a extremo. |
-| `V1.0.0` | Versión estable solo cuando se cumplan los requisitos aprobados por el propietario y su evidencia de verificación. |
+| Ingesta autorizada de eventos, registro de fuentes y normalización | No implementado; el esquema, la identidad de fuentes y decisiones del producto siguen siendo requisitos previos. |
+| Reglas de detección versionadas y evidencia explicable | No implementado; requiere un modelo de eventos aprobado y definir el alcance de ingesta. |
+| Ciclo de vida y clasificación autorizada de alertas | No implementado; depende de aprobar el comportamiento entre detección y alertas. |
+| Flujo de incidentes | No implementado; el alcance y los criterios de cierre siguen siendo propuestas. |
+| Métricas operativas, retención, respaldo/restauración y guía de despliegue | No implementado; faltan decisiones y evidencia operativa. |
+| Fortalecimiento de seguridad/rendimiento y validación de candidato a release | No implementado como hitos de la hoja de ruta; requiere mediciones, revisión de amenazas y evidencia de instalación de extremo a extremo. |
+| Versión estable `V1.0.0` | Es solo un objetivo; requiere requisitos aprobados por el propietario y evidencia de verificación satisfactoria. |
 
 Consulta la [hoja de ruta de implementación](docs/implementation-roadmap.md), el [alcance del proyecto](docs/01-product-scope.md) y el [registro de verificación](docs/verification-record.md). Los diagramas y descripciones de módulos de la hoja de ruta son propuestas salvo que se indiquen explícitamente como implementados.
 
