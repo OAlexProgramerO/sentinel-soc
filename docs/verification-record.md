@@ -1,5 +1,11 @@
 # Verification record
 
+## V0.5.4 documentation consistency — 2026-12-22
+
+- Updated the English/Spanish README guides and implementation roadmap to distinguish delivered V0.5.3 behavior from unimplemented proposals. Corrected the V0.3.0 description and clarified that the earlier V0.5.0 detection proposal was not delivered.
+- `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed: 173 tests, 0 failures, 0 errors, and 24 PostgreSQL/Testcontainers tests skipped because Docker is unavailable.
+- Documentation-only change: application code, API behavior, and runtime version metadata remain unchanged at `0.5.3`. Hosted CI and publication are verified separately before release.
+
 ## V0.5.3 OpenAPI contract verification — 2026-12-21
 
 - Confirmed `C:\Github\sentinel-soc` on `main`, clean and aligned with `origin/main` at `dd73a2978acd638e038722f4577c8a09159e5e00`.

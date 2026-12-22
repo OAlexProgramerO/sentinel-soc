@@ -2,6 +2,16 @@
 
 All notable changes are documented here. The project follows Semantic Versioning principles; milestones before 1.0.0 are not stable production releases.
 
+## [0.5.4] - 2026-12-22
+
+Documentation-only update.
+
+### Changed
+
+- Synchronized both README guides with the implementation verified through V0.5.3, including deterministic audit-history pagination and automated OpenAPI contract checks.
+- Corrected the implementation roadmap to distinguish delivered releases from unimplemented, unscheduled proposals. Clarified that the earlier V0.5.0 detection proposal was not delivered and corrected the V0.3.0 description.
+- No application behavior, API routes, authorization, or database behavior changed.
+
 ## [0.5.3] - 2026-12-21
 
 ### Fixed
