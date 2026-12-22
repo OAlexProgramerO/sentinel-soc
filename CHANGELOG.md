@@ -2,6 +2,20 @@
 
 All notable changes are documented here. The project follows Semantic Versioning principles; milestones before 1.0.0 are not stable production releases.
 
+## [0.5.3] - 2026-12-21
+
+### Fixed
+
+- Documented the shared safe `500` Problem Details response for every implemented asset and audit operation; the global exception handler already returned this response.
+
+### Tests
+
+- Added automated OpenAPI contract checks for implemented asset routes, path/query parameters and constraints, success schemas, documented status codes, and Problem Details error content.
+
+### Validation
+
+- Temurin JDK 25.0.2 `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed: 173 tests, 0 failures, 0 errors, and 0 skips, including all 24 PostgreSQL/Testcontainers tests.
+
 ## [0.5.2] - 2026-12-20
 
 ### Tests
