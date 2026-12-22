@@ -1,10 +1,12 @@
 openapi: 3.1.0
 info:
   title: Sentinel SOC API
-  version: 0.5.2
+  version: 0.5.3
   description: |
+    V0.5.3 adds automated verification of the existing asset and audit API contract.
+    All documented asset operations include the safe unexpected-server-error response.
+    No routes or SOC capabilities were added.
     V0.5.2 verifies stable audit-history pagination across records with tied timestamps.
-    The existing query orders by occurred_at ASC and then id ASC; no routes or SOC capabilities were added.
     V0.5.1 improves validation feedback for the existing asset API without adding SOC capabilities.
     Invalid request parameters include safe field-specific errors when the field can be identified.
     V0.4.0 verified authorization coverage across existing asset operations. The bearerAuth requirement
@@ -68,6 +70,7 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
     post:
       tags: [Assets]
       summary: Register a synthetic monitored asset
@@ -89,6 +92,7 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
   /assets/{assetId}:
     parameters:
       - in: path
@@ -110,6 +114,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
     put:
       tags: [Assets]
       summary: Update an active asset
@@ -131,6 +136,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
   /assets/{assetId}/audit-history:
     parameters:
       - in: path
@@ -183,6 +189,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
   /assets/audit-events/{eventId}:
     parameters:
       - in: path
@@ -209,6 +216,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
   /assets/{assetId}/deactivate:
     parameters:
       - in: path
@@ -231,6 +239,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
   /info:
     get:
       tags: [Operations]
@@ -383,6 +392,11 @@ components:
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
+    InternalServerError:
+      description: An unexpected server error occurred; internal details are not disclosed.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
   schemas:
     AssetInput:
       type: object
@@ -488,7 +502,7 @@ components:
       required: [name, version, apiBasePath]
       properties:
         name: { type: string, example: Sentinel SOC }
-        version: { type: string, example: 0.5.2 }
+        version: { type: string, example: 0.5.3 }
         apiBasePath: { type: string, example: /api/v1 }
     Health:
       type: object
