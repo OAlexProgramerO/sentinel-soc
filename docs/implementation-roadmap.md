@@ -1,23 +1,39 @@
 # Implementation roadmap
 
-This is a dependency-aware proposal, not a schedule promise. Owner-pending decisions and measured workload may change sequencing.
+This document separates delivered work from unscheduled proposals. Proposed capabilities are not commitments or evidence of implementation. Owner-pending decisions and measured workload may change future scope and sequencing.
 
-| Milestone | Entry criteria | Tasks | Exit evidence |
-|---|---|---|---|
-| `V0.1.0` Foundation | Phase 0 architecture review; select Maven/DB/auth assumptions | Create Java 21 Spring Boot skeleton and wrapper; add safe profiles/health; migration setup; minimal API error model; least-privilege CI; startup test | Clean Windows/Linux build, startup test, migration test, workflow success |
-| `V0.2.0` Identity/assets | Identity provider and role matrix approved | Provider-independent actor/role primitives, deny-by-default asset authorization, synthetic asset registry | Positive/negative authorization tests; audited changes. OIDC/provider integration remains owner-pending; source registry deferred. |
-| `V0.2.1` Asset Registry Hardening | Existing synthetic registry and PostgreSQL CI available | Verify and harden the current routes, validation, bounded deterministic pagination, lifecycle, persistence, audit, and authorization | Java 21 verification; PostgreSQL/Testcontainers integration and CI startup pass; documentation matches behavior; annotated `v0.2.1` tag |
-| `V0.2.2` Asset inventory query | Existing bounded asset list and persisted type/status/name fields | Add optional exact type/status filters and bounded literal name search; preserve page bounds/order and report filtered total count | API/service boundary tests; PostgreSQL filter/count tests; OpenAPI and bilingual README match; Java 21 and hosted CI pass; annotated `v0.2.2` tag |
-| `V0.2.3` Asset audit history | Transactional asset audit rows and asset-read authorization already exist | Add a read-only, bounded chronological history endpoint for one existing asset; return action/time only and reuse existing persistence | Safe response and authorization tests; missing/empty history and pagination tests; PostgreSQL integration; OpenAPI and bilingual README match; Java 21 and hosted CI pass; annotated `v0.2.3` tag |
-| `V0.3.0` Ingestion | Event schema, size limits, source identity approved | Synthetic source; validation/normalization; idempotency; bounded event query | Duplicate/conflict/boundary tests and documented event contract |
-| `V0.4.0` Authorization verification | Existing asset API and trusted role-authority contract | Verify read/manage permissions across existing routes and safe deny-by-default responses | Role-permission matrix and negative authorization tests; hosted CI passes |
-| `V0.4.1` Documentation maintenance | Existing implementation and V0.4.0 evidence | Synchronize release metadata, README guides, changelog, roadmap, OpenAPI, and verification record | Documentation diff review; Maven verification; annotated tag and GitHub Release |
-| `V0.5.0` Detection | Canonical schema accepted | Versioned deterministic rules; immutable revisions; evidence model | Rule unit tests and explainable match result |
-| `V0.6.0` Alerts | Rule-to-alert behavior approved | Alert creation, state machine, assignment/priority if retained, audit events | Transition/authorization/audit tests |
-| `V0.7.0` Incidents/audit | Incident scope and closure criteria approved | Incident links, notes, timeline, authorized audit query | Synthetic case workflow and audit reconstruction tests |
-| `V0.8.0` Operations | Retention/deployment assumptions decided | Metrics, synthetic dataset, backup/restore instructions, operational guide | Safe health/log evidence and exercised local restore |
-| `V0.9.0` Hardening | Core flow complete | Threat review, dependency/static checks, performance baseline, fix findings | Recorded results; no unresolved critical/high findings without accepted treatment |
-| `V0.10.0` Release candidate | Must stories implemented | Freeze contract, run end-to-end and install validation, review docs | Reproducible candidate and limitations list |
-| `V1.0.0` Stable target | All owner-approved acceptance criteria pass | Resolve blocking findings; publish runbook and release notes after approval | Test evidence, security review, API/doc consistency, owner acceptance |
+## Delivered
 
-No tag, release, deployment, or push is part of this plan without explicit owner authorization.
+| Release | Delivered work |
+|---|---|
+| `V0.2.0` | Provider-independent actor/role primitives and the synthetic asset registry foundation. These primitives do not provide authentication. |
+| `V0.2.1` | Asset validation and lifecycle, bounded reads, authorization boundaries, and transactional auditing for asset registration, updates, and deactivation. |
+| `V0.2.2` | Exact asset type/status filters, bounded literal search, deterministic pagination, and exact filtered totals. |
+| `V0.2.3` | Bounded read-only audit history for an existing asset, with chronological ordering and stable tie-breaking. |
+| `V0.2.4` | Audit-history event-type and inclusive time-range filters, applied before pagination. |
+| `V0.2.5` | Read-only lookup of an asset audit event by UUID, with a safe response containing the event ID, target asset ID, action, and timestamp. |
+| `V0.3.0` | Consistent Unicode code-point length validation for asset names and descriptions, plus integration coverage for active/inactive inventory results after deactivation. This release did not implement ingestion. |
+| `V0.3.1` | GitHub Actions maintenance, preserving Maven verification, PostgreSQL integration, Compose validation, and application startup checks. |
+| `V0.4.0` | Verification of existing asset-route permissions for ADMIN, ANALYST, and AUDITOR, including deny-by-default and safe authorization errors. |
+| `V0.4.1` | Release metadata and project documentation synchronization; no backend behavior changed. |
+| `V0.5.1` | Safe field-specific validation details and PostgreSQL regression coverage for filtered pagination, transaction rollback, and concurrent lifecycle conflicts. |
+| `V0.5.2` | PostgreSQL verification of deterministic audit-history ordering and pagination across tied timestamps. The existing query already ordered by `occurred_at ASC, id ASC`; no runtime change was needed. |
+| `V0.5.3` | Automated OpenAPI contract checks for existing asset routes, parameters, schemas, and responses; documented the already-implemented safe `500` Problem Details response. No endpoints or SOC capabilities were added. |
+
+The current Java baseline is Java 25 LTS with Spring Boot 4.1.2. Java 21 references in historical release notes describe the baseline at the time and are not the current project requirement.
+
+## Proposed, not implemented or scheduled
+
+The earlier proposed `V0.5.0` detection milestone was not delivered. Releases `V0.5.1` through `V0.5.3` instead addressed API quality, audit pagination verification, and OpenAPI contract verification. The following capabilities have no approved release numbers or schedule:
+
+| Proposed capability | Prerequisites or open considerations |
+|---|---|
+| Authorized event ingestion, source registration, and normalization | Event schema, size limits, source identity, and product scope require owner approval. |
+| Versioned detection rules and explainable match evidence | Requires an approved event model and ingestion scope. |
+| Alert lifecycle and authorized triage | Requires approved detection-to-alert behavior and authorization requirements. |
+| Incident workflow | Incident scope, lifecycle, and closure criteria remain proposals. |
+| Operational metrics, retention, backup/restore, and deployment guidance | Requires decisions on retention and deployment, plus operational evidence. |
+| Security/performance hardening and release-candidate validation | Requires measured behavior, threat review, and end-to-end installation evidence. |
+| Stable `V1.0.0` release | A target only; requires owner-approved requirements and passing verification evidence. |
+
+No tag, release, deployment, or push is implied by these proposals; each remains subject to explicit owner authorization.
