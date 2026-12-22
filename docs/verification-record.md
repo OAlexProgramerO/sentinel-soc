@@ -6,6 +6,7 @@
 - Added automated checks that compare implemented `AssetController` operations to documented asset paths/methods, path parameters and UUID constraints, query parameter names/types/defaults/ranges/enums/formats, success response schemas, and documented status codes/error media types.
 - The new response check found the OpenAPI contract omitted `500` for all implemented asset and audit routes, although the global exception handler returns a safe `application/problem+json` response for unexpected exceptions. Added a reusable `InternalServerError` response and referenced it from each existing asset operation; no endpoint, authorization, or database behavior changed.
 - A first full verification ran while Docker Desktop was stopped and skipped the 24 PostgreSQL tests. After starting Docker Desktop, Temurin JDK 25.0.2 `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed: 173 tests, 0 failures, 0 errors, and 0 skips, including all 24 PostgreSQL/Testcontainers tests.
+- The initial hosted run failed during application startup because declaring SnakeYAML as test-scoped removed it from the packaged runtime classpath. Changed the dependency scope to `runtime`; the repeated local clean verification passed with 173 tests and no skips, and an isolated Docker Compose PostgreSQL/application smoke test returned readiness `UP` and API version `0.5.3`.
 - OpenAPI metadata and the `/api/v1/info` test expectation report version `0.5.3`. Hosted CI and publication are verified separately before release.
 
 ## V0.5.2 audit-history pagination stability — 2026-12-20
