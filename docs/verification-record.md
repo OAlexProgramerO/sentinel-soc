@@ -1,5 +1,12 @@
 # Verification record
 
+## V0.5.5 runtime OpenAPI consistency — 2026-12-23
+
+- Added MVC tests that retrieve runtime `/v3/api-docs` and compare the implemented asset routes, operations, parameter names/constraints, response codes, content types, response schema types, and response headers with `docs/api/openapi.yaml`.
+- The new checks demonstrated that runtime OpenAPI omitted the documented `search` maximum length, error response codes/content types, and the `Location` response header. Added Springdoc annotations to describe those existing API constraints and responses; no API behavior, authorization, database behavior, or routes changed.
+- Temurin JDK 25.0.2 `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed: 176 tests, 0 failures, 0 errors, and 24 PostgreSQL/Testcontainers tests skipped because Docker is unavailable locally.
+- Confirmed SnakeYAML remains declared with `runtime` scope and packaged as `BOOT-INF/lib/snakeyaml-2.6.jar`. Hosted CI and publication are verified separately before release.
+
 ## V0.5.4 documentation consistency — 2026-12-22
 
 - Updated the English/Spanish README guides and implementation roadmap to distinguish delivered V0.5.3 behavior from unimplemented proposals. Corrected the V0.3.0 description and clarified that the earlier V0.5.0 detection proposal was not delivered.

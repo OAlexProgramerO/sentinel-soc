@@ -2,6 +2,24 @@
 
 All notable changes are documented here. The project follows Semantic Versioning principles; milestones before 1.0.0 are not stable production releases.
 
+## [0.5.5] - 2026-12-23
+
+Runtime OpenAPI consistency release.
+
+### Fixed
+
+- Corrected runtime OpenAPI metadata for asset query constraints and documented response codes/content types so it matches the checked-in contract.
+
+### Tests
+
+- Added MVC tests that load `/v3/api-docs` and compare the implemented asset routes, operations, parameters, response codes, content types, and response schema types with `docs/api/openapi.yaml`.
+- Kept SnakeYAML at runtime scope; verified the packaged application includes the SnakeYAML runtime JAR.
+
+### Validation
+
+- Temurin JDK 25.0.2 `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed: 176 tests, 0 failures, 0 errors, and 24 PostgreSQL/Testcontainers tests skipped because Docker is unavailable locally.
+- Hosted CI, including PostgreSQL integration and application startup, is verified separately before release.
+
 ## [0.5.4] - 2026-12-22
 
 Documentation-only update.

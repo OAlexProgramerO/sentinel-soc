@@ -2,7 +2,7 @@
 
 **Defensive Security Operations Center backend · Java 25 LTS · Spring Boot**
 
-Sentinel SOC is a defensive backend and versioned REST API. The long-term goal is to receive authorized security events, normalize them, evaluate explainable detection rules, and support alert triage and incident investigation. The current implementation, verified through **V0.5.3**, remains an early foundation: a synthetic asset registry and its audit trail. It does not implement event ingestion or processing, detection rules, alerts, or incident workflows. Asset name and description limits count Unicode code points consistently across the API, Java validation, and PostgreSQL. Invalid asset requests return safe, field-specific details when the field can be identified. The checked-in OpenAPI contract is automatically tested against existing asset and audit routes, parameters, and responses. Sentinel SOC is not a complete SOC, SIEM, EDR, or XDR product, and is not certified for production use.
+Sentinel SOC is a defensive backend and versioned REST API. The long-term goal is to receive authorized security events, normalize them, evaluate explainable detection rules, and support alert triage and incident investigation. The current implementation, verified through **V0.5.5**, remains an early foundation: a synthetic asset registry and its audit trail. It does not implement event ingestion or processing, detection rules, alerts, or incident workflows. Asset name and description limits count Unicode code points consistently across the API, Java validation, and PostgreSQL. Invalid asset requests return safe, field-specific details when the field can be identified. Automated tests verify that runtime OpenAPI for existing asset and audit routes, parameters, and responses matches the checked-in contract. Sentinel SOC is not a complete SOC, SIEM, EDR, or XDR product, and is not certified for production use.
 
 The Angular console `sentinel-console` is a separate future project. This repository contains no frontend and does not depend on `sentinel-console` or other roadmap projects.
 
@@ -86,7 +86,7 @@ Versions below reflect the current build and local container configuration, rath
 
 The Maven dependency-management BOM supplies versions for dependencies not independently pinned in `pom.xml`.
 
-## Implemented capabilities through V0.5.3
+## Implemented capabilities through V0.5.5
 
 | Release | Implemented capability |
 |---|---|
@@ -103,6 +103,7 @@ The Maven dependency-management BOM supplies versions for dependencies not indep
 | `V0.5.1` | Added safe field-specific validation details for invalid asset parameters and PostgreSQL regression coverage for filtered pagination, transaction rollback, and concurrent lifecycle conflicts. No new SOC capabilities or routes were added. |
 | `V0.5.2` | Verified PostgreSQL audit-history ordering and pagination across pages that split records with identical timestamps. The existing `occurred_at ASC, id ASC` query was already deterministic; no runtime behavior changed. |
 | `V0.5.3` | Added automated checks for the existing asset API's OpenAPI paths, parameters, schemas, and responses; documented the already-implemented safe `500` response. No endpoints or SOC capabilities were added. |
+| `V0.5.5` | Added runtime OpenAPI checks against the checked-in contract and corrected generated parameter constraints and response definitions. No API routes, authorization, database behavior, or SOC capabilities changed. |
 
 ### API routes
 
@@ -246,7 +247,7 @@ No repository license has been selected. Technical source, API contracts, and en
 
 **Backend defensivo de Centro de Operaciones de Seguridad · Java 25 LTS · Spring Boot**
 
-Sentinel SOC es un backend defensivo y una API REST versionada. El objetivo a largo plazo es recibir eventos de seguridad autorizados, normalizarlos, evaluar reglas de detección explicables y permitir la clasificación de alertas y la investigación de incidentes. La implementación actual, verificada hasta **V0.5.3**, sigue siendo una base inicial: un registro sintético de activos y su historial de auditoría. No implementa ingesta ni procesamiento de eventos, reglas de detección, alertas ni flujos de incidentes. Los límites del nombre y la descripción cuentan puntos de código Unicode de forma coherente en la API, la validación Java y PostgreSQL. Las solicitudes inválidas de activos devuelven detalles seguros y específicos del campo cuando es posible identificarlo. El contrato OpenAPI versionado se prueba automáticamente contra las rutas, parámetros y respuestas existentes de activos y auditoría. Sentinel SOC no es un SOC, SIEM, EDR o XDR completo ni está certificado para uso en producción.
+Sentinel SOC es un backend defensivo y una API REST versionada. El objetivo a largo plazo es recibir eventos de seguridad autorizados, normalizarlos, evaluar reglas de detección explicables y permitir la clasificación de alertas y la investigación de incidentes. La implementación actual, verificada hasta **V0.5.5**, sigue siendo una base inicial: un registro sintético de activos y su historial de auditoría. No implementa ingesta ni procesamiento de eventos, reglas de detección, alertas ni flujos de incidentes. Los límites del nombre y la descripción cuentan puntos de código Unicode de forma coherente en la API, la validación Java y PostgreSQL. Las solicitudes inválidas de activos devuelven detalles seguros y específicos del campo cuando es posible identificarlo. Las pruebas automáticas verifican que el OpenAPI generado en runtime para las rutas, parámetros y respuestas existentes de activos y auditoría coincida con el contrato versionado. Sentinel SOC no es un SOC, SIEM, EDR o XDR completo ni está certificado para uso en producción.
 
 La consola Angular `sentinel-console` es un proyecto futuro separado. Este repositorio no contiene frontend y no depende de `sentinel-console` ni de otros proyectos de la hoja de ruta.
 
@@ -330,7 +331,7 @@ Las versiones siguientes reflejan la compilación y la configuración de contene
 
 El BOM de gestión de dependencias de Maven proporciona las versiones de las dependencias que no están fijadas por separado en `pom.xml`.
 
-## Funcionalidades implementadas hasta V0.5.3
+## Funcionalidades implementadas hasta V0.5.5
 
 | Versión | Capacidad implementada |
 |---|---|
@@ -347,6 +348,7 @@ El BOM de gestión de dependencias de Maven proporciona las versiones de las dep
 | `V0.5.1` | Se añadieron detalles seguros de validación por campo para parámetros inválidos y pruebas PostgreSQL de paginación filtrada, rollback transaccional y conflictos concurrentes del ciclo de vida. No se añadieron capacidades SOC ni rutas nuevas. |
 | `V0.5.2` | Se verificaron con PostgreSQL el orden y la paginación del historial de auditoría cuando páginas consecutivas dividen registros con la misma hora. La consulta existente `occurred_at ASC, id ASC` ya era determinista; no cambió el comportamiento en runtime. |
 | `V0.5.3` | Se añadieron comprobaciones automáticas de rutas, parámetros, esquemas y respuestas OpenAPI para la API existente de activos; se documentó la respuesta segura `500` que ya existía. No se añadieron endpoints ni capacidades SOC. |
+| `V0.5.5` | Se añadieron comprobaciones del OpenAPI de runtime contra el contrato versionado y se corrigieron las restricciones de parámetros y definiciones de respuestas generadas. No cambiaron las rutas API, la autorización, la base de datos ni las capacidades SOC. |
 
 ### Rutas API
 
