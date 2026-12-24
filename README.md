@@ -2,7 +2,7 @@
 
 **Defensive Security Operations Center backend · Java 25 LTS · Spring Boot**
 
-Sentinel SOC is a defensive backend and versioned REST API. The long-term goal is to receive authorized security events, normalize them, evaluate explainable detection rules, and support alert triage and incident investigation. The current implementation, verified through **V0.5.5**, remains an early foundation: a synthetic asset registry and its audit trail. It does not implement event ingestion or processing, detection rules, alerts, or incident workflows. Asset name and description limits count Unicode code points consistently across the API, Java validation, and PostgreSQL. Invalid asset requests return safe, field-specific details when the field can be identified. Automated tests verify that runtime OpenAPI for existing asset and audit routes, parameters, and responses matches the checked-in contract. Sentinel SOC is not a complete SOC, SIEM, EDR, or XDR product, and is not certified for production use.
+Sentinel SOC is a defensive backend and versioned REST API. The long-term goal is to receive authorized security events, normalize them, evaluate explainable detection rules, and support alert triage and incident investigation. The current implementation, verified through **V0.5.6**, remains an early foundation: a synthetic asset registry and its audit trail. It does not implement event ingestion or processing, detection rules, alerts, or incident workflows. Asset name and description limits count Unicode code points consistently across the API, Java validation, and PostgreSQL. Invalid asset requests return safe, field-specific details when the field can be identified. Automated tests verify that runtime OpenAPI for existing asset and audit routes, parameters, and responses matches the checked-in contract. PostgreSQL integration tests also verify that the runtime role cannot alter, delete, or truncate populated audit entries. Sentinel SOC is not a complete SOC, SIEM, EDR, or XDR product, and is not certified for production use.
 
 The Angular console `sentinel-console` is a separate future project. This repository contains no frontend and does not depend on `sentinel-console` or other roadmap projects.
 
@@ -86,7 +86,7 @@ Versions below reflect the current build and local container configuration, rath
 
 The Maven dependency-management BOM supplies versions for dependencies not independently pinned in `pom.xml`.
 
-## Implemented capabilities through V0.5.5
+## Implemented capabilities through V0.5.6
 
 | Release | Implemented capability |
 |---|---|
@@ -104,6 +104,7 @@ The Maven dependency-management BOM supplies versions for dependencies not indep
 | `V0.5.2` | Verified PostgreSQL audit-history ordering and pagination across pages that split records with identical timestamps. The existing `occurred_at ASC, id ASC` query was already deterministic; no runtime behavior changed. |
 | `V0.5.3` | Added automated checks for the existing asset API's OpenAPI paths, parameters, schemas, and responses; documented the already-implemented safe `500` response. No endpoints or SOC capabilities were added. |
 | `V0.5.5` | Added runtime OpenAPI checks against the checked-in contract and corrected generated parameter constraints and response definitions. No API routes, authorization, database behavior, or SOC capabilities changed. |
+| `V0.5.6` | Strengthened PostgreSQL integration coverage to deny `UPDATE`, `DELETE`, and `TRUNCATE` against a populated audit table using the runtime role, and verified the audit row remains intact. No database permissions or application behavior changed. |
 
 ### API routes
 
@@ -130,7 +131,7 @@ The asset inventory page range is 0–1000 and page size is 1–100. Audit histo
 - The current role mapper recognizes `ROLE_SENTINEL_SOC_ADMIN`, `ROLE_SENTINEL_SOC_ANALYST`, and `ROLE_SENTINEL_SOC_AUDITOR`. Administrators receive `asset:read` and `asset:manage`; analysts and auditors receive `asset:read`.
 - Those authorities must come from a trusted authentication adapter. No OIDC provider, sign-in UI, token validation, or role-claim integration is configured in this release.
 - Mutating asset operations append one of the existing successful actions (`ASSET_REGISTERED`, `ASSET_UPDATED`, `ASSET_DEACTIVATED`) in the same transaction as the asset change.
-- Audit rows reference the actor and target asset. The runtime PostgreSQL role is denied update, delete, and truncate privileges for audit entries. This is an append-only database permission boundary, not a claim of cryptographic or tamper-proof immutability.
+- Audit rows reference the actor and target asset. PostgreSQL integration tests verify that the runtime role is denied update, delete, and truncate operations on a populated audit table and that the row remains intact. This is an append-only database permission boundary, not a claim of cryptographic or tamper-proof immutability.
 - Audit history responses expose only action and timestamp. Event details additionally expose event ID and target asset ID. Neither response exposes the actor UUID or outcome column.
 - Invalid input and domain failures use safe RFC 9457 Problem Details. Structured logs avoid including sensitive request payloads by default.
 - Liveness and readiness responses do not disclose database details; readiness checks connectivity only.
@@ -247,7 +248,7 @@ No repository license has been selected. Technical source, API contracts, and en
 
 **Backend defensivo de Centro de Operaciones de Seguridad · Java 25 LTS · Spring Boot**
 
-Sentinel SOC es un backend defensivo y una API REST versionada. El objetivo a largo plazo es recibir eventos de seguridad autorizados, normalizarlos, evaluar reglas de detección explicables y permitir la clasificación de alertas y la investigación de incidentes. La implementación actual, verificada hasta **V0.5.5**, sigue siendo una base inicial: un registro sintético de activos y su historial de auditoría. No implementa ingesta ni procesamiento de eventos, reglas de detección, alertas ni flujos de incidentes. Los límites del nombre y la descripción cuentan puntos de código Unicode de forma coherente en la API, la validación Java y PostgreSQL. Las solicitudes inválidas de activos devuelven detalles seguros y específicos del campo cuando es posible identificarlo. Las pruebas automáticas verifican que el OpenAPI generado en runtime para las rutas, parámetros y respuestas existentes de activos y auditoría coincida con el contrato versionado. Sentinel SOC no es un SOC, SIEM, EDR o XDR completo ni está certificado para uso en producción.
+Sentinel SOC es un backend defensivo y una API REST versionada. El objetivo a largo plazo es recibir eventos de seguridad autorizados, normalizarlos, evaluar reglas de detección explicables y permitir la clasificación de alertas y la investigación de incidentes. La implementación actual, verificada hasta **V0.5.6**, sigue siendo una base inicial: un registro sintético de activos y su historial de auditoría. No implementa ingesta ni procesamiento de eventos, reglas de detección, alertas ni flujos de incidentes. Los límites del nombre y la descripción cuentan puntos de código Unicode de forma coherente en la API, la validación Java y PostgreSQL. Las solicitudes inválidas de activos devuelven detalles seguros y específicos del campo cuando es posible identificarlo. Las pruebas automáticas verifican que el OpenAPI generado en runtime para las rutas, parámetros y respuestas existentes de activos y auditoría coincida con el contrato versionado. Las pruebas de integración PostgreSQL también verifican que el rol de runtime no pueda modificar, eliminar ni truncar registros de auditoría existentes. Sentinel SOC no es un SOC, SIEM, EDR o XDR completo ni está certificado para uso en producción.
 
 La consola Angular `sentinel-console` es un proyecto futuro separado. Este repositorio no contiene frontend y no depende de `sentinel-console` ni de otros proyectos de la hoja de ruta.
 
@@ -331,7 +332,7 @@ Las versiones siguientes reflejan la compilación y la configuración de contene
 
 El BOM de gestión de dependencias de Maven proporciona las versiones de las dependencias que no están fijadas por separado en `pom.xml`.
 
-## Funcionalidades implementadas hasta V0.5.5
+## Funcionalidades implementadas hasta V0.5.6
 
 | Versión | Capacidad implementada |
 |---|---|
@@ -349,6 +350,7 @@ El BOM de gestión de dependencias de Maven proporciona las versiones de las dep
 | `V0.5.2` | Se verificaron con PostgreSQL el orden y la paginación del historial de auditoría cuando páginas consecutivas dividen registros con la misma hora. La consulta existente `occurred_at ASC, id ASC` ya era determinista; no cambió el comportamiento en runtime. |
 | `V0.5.3` | Se añadieron comprobaciones automáticas de rutas, parámetros, esquemas y respuestas OpenAPI para la API existente de activos; se documentó la respuesta segura `500` que ya existía. No se añadieron endpoints ni capacidades SOC. |
 | `V0.5.5` | Se añadieron comprobaciones del OpenAPI de runtime contra el contrato versionado y se corrigieron las restricciones de parámetros y definiciones de respuestas generadas. No cambiaron las rutas API, la autorización, la base de datos ni las capacidades SOC. |
+| `V0.5.6` | Se reforzó la cobertura de integración PostgreSQL para denegar `UPDATE`, `DELETE` y `TRUNCATE` sobre una tabla de auditoría con datos usando el rol de runtime, y se verificó que el registro permanece intacto. No cambiaron los permisos de la base de datos ni el comportamiento de la aplicación. |
 
 ### Rutas API
 
@@ -375,7 +377,7 @@ El rango de páginas del inventario es 0–1000 y el tamaño es 1–100. El hist
 - El mapeador reconoce `ROLE_SENTINEL_SOC_ADMIN`, `ROLE_SENTINEL_SOC_ANALYST` y `ROLE_SENTINEL_SOC_AUDITOR`. Los administradores reciben `asset:read` y `asset:manage`; analistas y auditores reciben `asset:read`.
 - Esas autoridades deben provenir de un adaptador de autenticación confiable. Esta versión no configura OIDC, pantalla de inicio, validación de tokens ni integración de roles con claims.
 - Las operaciones de escritura agregan una acción exitosa (`ASSET_REGISTERED`, `ASSET_UPDATED`, `ASSET_DEACTIVATED`) en la misma transacción que el cambio del activo.
-- Los registros de auditoría guardan referencias al actor y al activo objetivo. El rol PostgreSQL de runtime no puede actualizarlos, eliminarlos ni truncarlos. Este límite de permisos no constituye una afirmación de inmutabilidad criptográfica o inviolable.
+- Los registros de auditoría guardan referencias al actor y al activo objetivo. Las pruebas de integración PostgreSQL verifican que el rol de runtime no puede modificarlos, eliminarlos ni truncarlos cuando la tabla tiene datos, y que el registro permanece intacto. Este límite de permisos no constituye una afirmación de inmutabilidad criptográfica o inviolable.
 - El historial solo expone acción y hora. Los detalles del evento también exponen ID del evento e ID del activo objetivo. Ninguna respuesta expone el UUID del actor ni la columna de resultado.
 - Los errores de validación y dominio usan Problem Details seguro según RFC 9457. Los logs estructurados evitan incluir payloads sensibles por defecto.
 - Las respuestas de actividad y disponibilidad no revelan detalles de la base de datos; disponibilidad solo comprueba conectividad.
