@@ -2,6 +2,22 @@
 
 All notable changes are documented here. The project follows Semantic Versioning principles; milestones before 1.0.0 are not stable production releases.
 
+## [0.5.6] - 2026-12-24
+
+PostgreSQL append-only audit permission verification.
+
+### Tests
+
+- Strengthened the existing PostgreSQL integration test to attempt `UPDATE`, `DELETE`, and `TRUNCATE` against a populated audit table using the application login, which inherits `sentinel_runtime`.
+- Asserted that each statement fails with PostgreSQL permission-denied SQLSTATE `42501` and that the seeded audit entry remains unchanged.
+- Retained the existing successful asset lifecycle test, which verifies that registration, update, and deactivation still append audit entries.
+- No permissions, migrations, runtime application behavior, or API capabilities changed.
+
+### Validation
+
+- Temurin JDK 25.0.2 `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed: 176 tests, 0 failures, 0 errors, and 0 skips, including all 24 PostgreSQL/Testcontainers tests.
+- Docker Compose configuration and isolated PostgreSQL/application startup passed; readiness returned `UP` and `/api/v1/info` returned version `0.5.3`.
+
 ## [0.5.5] - 2026-12-23
 
 Runtime OpenAPI consistency release.

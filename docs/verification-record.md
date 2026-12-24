@@ -1,5 +1,14 @@
 # Verification record
 
+# V0.5.6 PostgreSQL append-only audit permission verification — 2026-12-24
+
+- Strengthened the existing PostgreSQL integration test rather than duplicating it. The test creates a unique asset and audit entry through the application service, confirms the connection is `sentinel_app` and a member of `sentinel_runtime`, then attempts a targeted `UPDATE`, targeted `DELETE`, and table `TRUNCATE`.
+- All three attempts were rejected with PostgreSQL SQLSTATE `42501`; the original audit entry remained unchanged. The existing PostgreSQL application-service lifecycle test also continues to verify that register, update, and deactivate each append a successful audit entry.
+- The focused Testcontainers test passed against PostgreSQL 18.7: 1 test, 0 failures, 0 errors, 0 skips.
+- Temurin JDK 25.0.2 `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed against PostgreSQL 18.7: 176 tests, 0 failures, 0 errors, 0 skips, including all 24 PostgreSQL/Testcontainers tests.
+- Docker Compose configuration validation and isolated local startup passed with PostgreSQL 17 and the application image. `/api/v1/health/ready` returned `UP`; `/api/v1/info` reported the unchanged runtime version `0.5.3`. The isolated stack, network, and data volume were removed after the check.
+- No production code, grants, migrations, authorization behavior, or database logic changed.
+
 ## V0.5.5 runtime OpenAPI consistency — 2026-12-23
 
 - Added MVC tests that retrieve runtime `/v3/api-docs` and compare the implemented asset routes, operations, parameter names/constraints, response codes, content types, response schema types, and response headers with `docs/api/openapi.yaml`.
