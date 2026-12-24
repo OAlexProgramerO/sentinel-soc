@@ -24,11 +24,13 @@ import io.sentinel.soc.shared.security.SentinelPrincipal;
 import io.sentinel.soc.shared.security.SentinelRole;
 import io.sentinel.soc.shared.security.SentinelRoleMapper;
 import java.net.URI;
+import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -350,14 +352,45 @@ class FoundationPostgresIntegrationTest {
   }
 
   @Test
-  void runtimeRoleCannotMutateAuditHistory() {
-    assertThatThrownBy(
-            () -> jdbcTemplate.update("UPDATE sentinel.audit_entries SET outcome = 'SUCCESS'"))
-        .isInstanceOf(DataAccessException.class);
-    assertThatThrownBy(() -> jdbcTemplate.update("DELETE FROM sentinel.audit_entries"))
-        .isInstanceOf(DataAccessException.class);
-    assertThatThrownBy(() -> jdbcTemplate.execute("TRUNCATE TABLE sentinel.audit_entries"))
-        .isInstanceOf(DataAccessException.class);
+  void runtimeRoleCannotUpdateDeleteOrTruncatePersistedAuditEntries() {
+    UUID actorId =
+        actorIdentityService.resolveActorId(
+            new ExternalSubject(
+                URI.create("https://identity.example.test"),
+                "append-only-permission-" + UUID.randomUUID()));
+    Asset registered =
+        assetService.register("Append-only permission fixture", AssetType.SERVER, null, actorId);
+    AssetAuditEntry auditEntry =
+        auditEntryRepository.findPageByAssetId(registered.id(), 1, 0).getFirst();
+
+    assertThat(jdbcTemplate.queryForObject("SELECT current_user", String.class))
+        .isEqualTo("sentinel_app");
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "SELECT pg_has_role(current_user, 'sentinel_runtime', 'member')", Boolean.class))
+        .isTrue();
+
+    assertPermissionDenied(() ->
+        jdbcTemplate.update(
+            """
+            UPDATE sentinel.audit_entries
+            SET occurred_at = occurred_at + INTERVAL '1 second'
+            WHERE id = ?
+            """,
+            auditEntry.id()));
+    assertPermissionDenied(() ->
+        jdbcTemplate.update("DELETE FROM sentinel.audit_entries WHERE id = ?", auditEntry.id()));
+    assertPermissionDenied(() -> jdbcTemplate.execute("TRUNCATE TABLE sentinel.audit_entries"));
+
+    assertThat(auditEntryRepository.findById(auditEntry.id())).contains(auditEntry);
+  }
+
+  private void assertPermissionDenied(ThrowingCallable operation) {
+    assertThatThrownBy(operation)
+        .isInstanceOf(DataAccessException.class)
+        .hasRootCauseInstanceOf(SQLException.class)
+        .rootCause()
+        .satisfies(cause -> assertThat(((SQLException) cause).getSQLState()).isEqualTo("42501"));
   }
 
   @Test
