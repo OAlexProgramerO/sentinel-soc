@@ -1,0 +1,100 @@
+name: Verify and publish release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.release-tag.outputs.tag }}
+    steps:
+      - name: Check out tagged commit
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+      - name: Validate version tag and main ancestry
+        id: release-tag
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+
+          if [[ ! "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Tag '$TAG' is not a supported vMAJOR.MINOR.PATCH version tag."
+            exit 1
+          fi
+
+          if [[ "$(git cat-file -t "refs/tags/$TAG")" != "tag" ]]; then
+            echo "::error::Tag '$TAG' must be an annotated Git tag."
+            exit 1
+          fi
+
+          tag_commit="$(git rev-parse "refs/tags/$TAG^{commit}")"
+          checkout_commit="$(git rev-parse HEAD)"
+          if [[ "$tag_commit" != "$checkout_commit" ]]; then
+            echo "::error::Checked out $checkout_commit, but '$TAG' points to $tag_commit."
+            exit 1
+          fi
+
+          git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
+          if ! git merge-base --is-ancestor "$tag_commit" refs/remotes/origin/main; then
+            echo "::error::Tagged commit $tag_commit is not in the official main history."
+            exit 1
+          fi
+
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Verified $TAG at $tag_commit on origin/main."
+      - name: Set up Java 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Verify tagged release
+        run: ./mvnw --batch-mode --no-transfer-progress clean verify
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.verify.outputs.tag }}
+        run: |
+          set -euo pipefail
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::notice::GitHub Release for '$TAG' already exists; leaving it unchanged."
+            exit 0
+          fi
+
+          release_args=(--title "Sentinel SOC $TAG" --generate-notes --verify-tag)
+          if [[ "$TAG" =~ ^v0\. ]]; then
+            release_args+=(--prerelease)
+          fi
+
+          if ! gh release create "$TAG" "${release_args[@]}"; then
+            echo "::error::Failed to publish GitHub Release for '$TAG'."
+            exit 1
+          fi
