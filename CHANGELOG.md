@@ -2,6 +2,22 @@
 
 All notable changes are documented here. The project follows Semantic Versioning principles; milestones before 1.0.0 are not stable production releases.
 
+## [0.5.7] - 2026-12-25
+
+Automated GitHub Release publication for verified version tags.
+
+### Added
+
+- Added a dedicated GitHub Actions workflow for pushed annotated `vMAJOR.MINOR.PATCH` tags.
+- The workflow checks out the exact tagged commit, verifies it is in the official `main` history, sets up Java 25, and runs `mvnw clean verify` before release publication.
+- Separated read-only verification permissions from the release job's minimum `contents: write` permission. Existing releases are left unchanged; publication failures fail the workflow.
+- No application behavior, authorization, database behavior, endpoints, or SOC capabilities changed.
+
+### Validation
+
+- Temurin JDK 25 `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed with Docker/Testcontainers enabled; all PostgreSQL integration tests ran without skips.
+- GitHub Actions tag-triggered verification and publication are verified for `v0.5.7` before release completion.
+
 ## [0.5.6] - 2026-12-24
 
 PostgreSQL append-only audit permission verification.

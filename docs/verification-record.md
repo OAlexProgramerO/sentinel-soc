@@ -1,5 +1,17 @@
 # Verification record
 
+## V0.5.7 GitHub Release automation — 2026-12-25
+
+- Release audit completed before edits. Local `main` and remote `origin/main` were aligned at `32bfd4cca8b670df8fd3672f64c12bdc3d973ccc`. Local branches included a stale `feature/v0.1.0-foundation` branch whose upstream is gone and `recovery/v0.1.0-foundation-clean`; the only remote branch was `main`.
+- All current published version tags were present both locally and remotely. In particular, `v0.5.5` is annotated at tag object `c86a182f1aab58e4412a50aa6b9051685868a8e5`, targeting `43255bd3ac820bbf5450661e9b6a5c3e577b8967`; `v0.5.6` is annotated at tag object `bdc1da0c15cba2be758fe43ca0dcc7224d66140f`, targeting `32bfd4cca8b670df8fd3672f64c12bdc3d973ccc`.
+- GitHub Releases `v0.5.5` and `v0.5.6` both exist, are published prereleases, and refer to their corresponding tags. Historical tag/release gaps found: `v0.1.0`, `v0.2.0`, and `v0.2.3` have no local/remote tags or GitHub Releases. These older gaps were not backfilled. `v0.5.0` is an unimplemented proposal, not a missing release.
+- Added `.github/workflows/release.yml`, triggered by pushed `v*` tags. It accepts annotated `vMAJOR.MINOR.PATCH` tags, checks out that exact tag with full history, verifies its commit is an ancestor of official `main`, sets up Java 25, and runs `./mvnw --batch-mode --no-transfer-progress clean verify` before release publication.
+- Verification and publication run as separate jobs: verification has `contents: read`; publication alone has `contents: write`. An existing release is left unchanged; GitHub CLI publication errors fail the workflow. Version `0.x` releases preserve the established prerelease convention. The workflow does not create or push tags.
+- Root README English and Spanish sections and standalone Spanish README now describe V0.5.7 release automation. No application code, API, authorization, or database behavior changed.
+- Python/PyYAML 6.0.3 parsed the workflow, and assertions confirmed the `v*` trigger, exact-ref checkout, verify-before-publish job dependency, and `contents: read` / `contents: write` permission split.
+- Temurin JDK 25.0.2 `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed: 176 tests, 0 failures, 0 errors, 0 skips. All 24 PostgreSQL/Testcontainers tests executed with Docker Engine 29.8.2 available.
+- `git diff --check` passed. The final tag-triggered GitHub Actions result and release URL are confirmed after the `v0.5.7` tag push.
+
 # V0.5.6 PostgreSQL append-only audit permission verification — 2026-12-24
 
 - Strengthened the existing PostgreSQL integration test rather than duplicating it. The test creates a unique asset and audit entry through the application service, confirms the connection is `sentinel_app` and a member of `sentinel_runtime`, then attempts a targeted `UPDATE`, targeted `DELETE`, and table `TRUNCATE`.
