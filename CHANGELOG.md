@@ -2,6 +2,23 @@
 
 All notable changes are documented here. The project follows Semantic Versioning principles; milestones before 1.0.0 are not stable production releases.
 
+## [0.5.8] - 2026-12-26
+
+Git release-history integrity audit.
+
+### Added
+
+- Added a reusable audit that checks annotated version tags and their local/remote targets, membership in official `main` history, published GitHub Releases, documented versions, and prerelease metadata consistency.
+- Added focused unit tests and a non-blocking GitHub Actions workflow for main pushes, pull requests, scheduled runs, and manual dispatch. The workflow publishes a Markdown report as a job summary and downloadable artifact; it does not create, move, or delete tags or releases.
+- Added a post-publication audit report to the existing verified-tag release workflow.
+- No application behavior, API, authorization, database behavior, or SOC capabilities changed.
+
+### Validation
+
+- Python unit tests passed: 7 tests, 0 failures.
+- Workflow YAML parsed; trigger, permission, and job-dependency checks are recorded in the verification record.
+- The baseline remote audit reported the documented-but-untagged `v0.2.0` and `v0.2.3`, and inconsistent prerelease metadata for `v0.5.7`. No historical tags or releases were changed.
+
 ## [0.5.7] - 2026-12-25
 
 Automated GitHub Release publication for verified version tags.

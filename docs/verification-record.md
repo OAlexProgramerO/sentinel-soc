@@ -1,5 +1,15 @@
 # Verification record
 
+## V0.5.8 Git release-history integrity audit — 2026-12-26
+
+- Confirmed before editing that `main` and `origin/main` were aligned at `70abf4fa8f5bd0d93cbcb898714fd1f7da72f49c`; `v0.5.8` did not exist locally, remotely, or as a GitHub Release.
+- The baseline remote audit found 3 unresolved inconsistencies: documented `v0.2.0` and `v0.2.3` have no remote tags or published releases; `v0.5.7` is marked stable while most published `v0.5.x` releases are prereleases. The other inspected tags were annotated, matched locally/remotely, pointed into `main`, and had published releases. No historical tags or releases were changed.
+- Added a reusable Python audit and seven focused unit tests covering local/remote annotated and lightweight tags, peeled tag targets, paginated GitHub Releases, documented-version extraction, ancestry/target inconsistencies, prerelease metadata, and report clarity.
+- Added a non-blocking workflow for `main` pushes, pull requests, weekly schedule, and manual dispatch. It publishes the generated Markdown report as a workflow summary and artifact. The existing tag workflow runs the audit unit tests before Maven verification and generates a post-publication audit report.
+- `python -m unittest discover -s scripts/tests -v` passed: 7 tests, 0 failures. Python syntax checks passed. Both workflow files parsed as YAML. The initial workflow-assertion check used an incorrect step index and failed; inspection showed the test step at index 3, and the assertions were corrected before rerunning validation.
+- This audit confirms tag agreement and reachability from `main`, not immutability against a coordinated move of both local and remote tags; Git contains no independent expected-SHA manifest.
+- No Java sources or dependency manifests changed; the tag-triggered release workflow remains responsible for Java 25 Maven verification before publication.
+
 ## V0.5.7 GitHub Release automation — 2026-12-25
 
 - Release audit completed before edits. Local `main` and remote `origin/main` were aligned at `32bfd4cca8b670df8fd3672f64c12bdc3d973ccc`. Local branches included a stale `feature/v0.1.0-foundation` branch whose upstream is gone and `recovery/v0.1.0-foundation-clean`; the only remote branch was `main`.
