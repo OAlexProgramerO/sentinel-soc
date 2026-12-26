@@ -1,0 +1,52 @@
+name: Audit Git release history
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '37 7 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository history
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Test release history audit
+        run: python -m unittest discover -s scripts/tests -v
+      - name: Generate release history report
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: >-
+          python scripts/release_history_audit.py
+          --repo "$GH_REPO"
+          --remote origin
+          --report reports/release-history-audit.md
+      - name: Upload release history report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-history-audit
+          path: reports/release-history-audit.md
+          if-no-files-found: warn
