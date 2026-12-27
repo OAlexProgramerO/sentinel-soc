@@ -1,6 +1,9 @@
 package io.sentinel.soc.shared.security;
 
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -16,6 +19,9 @@ import io.sentinel.soc.info.application.ApplicationInfoService;
 import io.sentinel.soc.shared.configuration.SentinelProperties;
 import io.sentinel.soc.shared.web.GlobalExceptionHandler;
 import io.sentinel.soc.shared.web.RequestIdFilter;
+import java.sql.Connection;
+import java.sql.SQLException;
+import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -33,6 +39,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @Import({
   ApplicationInfoController.class,
   HealthController.class,
+  ReadinessService.class,
   SecurityConfiguration.class,
   ProblemAuthenticationEntryPoint.class,
   ProblemAccessDeniedHandler.class,
@@ -46,7 +53,7 @@ class SecurityWebMvcTest {
 
   @MockitoBean private ApplicationInfoService applicationInfoService;
 
-  @MockitoBean private ReadinessService readinessService;
+  @MockitoBean private DataSource dataSource;
 
   @Test
   void exposesNonSensitiveApplicationInformation() throws Exception {
@@ -69,19 +76,36 @@ class SecurityWebMvcTest {
     mockMvc
         .perform(get("/api/v1/health/live"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.status").value("UP"));
+        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+        .andExpect(content().json("{\"status\":\"UP\"}", true));
+    verify(dataSource, never()).getConnection();
+  }
+
+  @Test
+  void reportsReadinessWhenTheDatabaseIsAvailable() throws Exception {
+    Connection connection = mock(Connection.class);
+    given(dataSource.getConnection()).willReturn(connection);
+    given(connection.isValid(2)).willReturn(true);
+
+    mockMvc
+        .perform(get("/api/v1/health/ready"))
+        .andExpect(status().isOk())
+        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+        .andExpect(content().json("{\"status\":\"UP\"}", true));
   }
 
   @Test
   void reportsReadinessWithoutLeakingDatabaseErrors() throws Exception {
-    given(readinessService.isReady()).willReturn(false);
+    given(dataSource.getConnection())
+        .willThrow(
+            new SQLException(
+                "jdbc:postgresql://db.internal.example:5432/sentinel user=app password=secret SELECT"));
 
     mockMvc
         .perform(get("/api/v1/health/ready"))
         .andExpect(status().isServiceUnavailable())
-        .andExpect(jsonPath("$.status").value("DOWN"))
-        .andExpect(jsonPath("$.exception").doesNotExist())
-        .andExpect(jsonPath("$.trace").doesNotExist());
+        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+        .andExpect(content().json("{\"status\":\"DOWN\"}", true));
   }
 
   @Test

@@ -38,4 +38,14 @@ class ReadinessServiceTest {
 
     assertThat(new ReadinessService(dataSource).isReady()).isFalse();
   }
+
+  @Test
+  void isNotReadyWhenTheDatabaseValidationCheckFails() throws SQLException {
+    DataSource dataSource = mock(DataSource.class);
+    Connection connection = mock(Connection.class);
+    when(dataSource.getConnection()).thenReturn(connection);
+    when(connection.isValid(2)).thenThrow(new SQLException("sensitive validation detail"));
+
+    assertThat(new ReadinessService(dataSource).isReady()).isFalse();
+  }
 }
