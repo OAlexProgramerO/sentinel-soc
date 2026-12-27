@@ -255,11 +255,11 @@ paths:
   /health/live:
     get:
       tags: [Operations]
-      summary: Proposed liveness check
+      summary: Check process liveness
       security: []
       responses:
         '200':
-          description: Process is live
+          description: Process is live; no database check is performed
           content:
             application/json:
               schema:
@@ -267,17 +267,21 @@ paths:
   /health/ready:
     get:
       tags: [Operations]
-      summary: Proposed readiness check
+      summary: Check application readiness
       security: []
       responses:
         '200':
-          description: Application is ready to serve requests
+          description: Database connection is valid
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Health'
         '503':
-          description: Application is not ready; no internal configuration is disclosed
+          description: Database connection is unavailable or invalid; no internal details are disclosed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
   /events:
     post:
       tags: [Events]

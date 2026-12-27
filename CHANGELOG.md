@@ -2,6 +2,26 @@
 
 All notable changes are documented here. The project follows Semantic Versioning principles; milestones before 1.0.0 are not stable production releases.
 
+## [0.5.9] - 2026-12-27
+
+Health endpoint verification.
+
+### Tests
+
+- Added HTTP-level checks for successful liveness and readiness responses, public accessibility, JSON response structure, and status codes.
+- Exercised unavailable database connections through the actual readiness service and verified the HTTP 503 body contains only the safe `DOWN` status.
+- Added coverage for database validity checks that raise `SQLException`; readiness remains false without exposing exception content.
+- No runtime behavior, endpoints, authentication, authorization, database permissions, or migrations changed.
+
+### Documentation
+
+- Corrected the implemented liveness/readiness OpenAPI summaries and described the existing HTTP 503 JSON response schema.
+
+### Validation
+
+- Focused health checks passed: 17 tests, 0 failures, 0 errors, 0 skips.
+- `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed: 178 tests, 0 failures, 0 errors, and 24 PostgreSQL/Testcontainers tests skipped because Docker Desktop is unavailable locally. Hosted CI must execute the PostgreSQL tests before release.
+
 ## [0.5.8] - 2026-12-26
 
 Git release-history integrity audit.

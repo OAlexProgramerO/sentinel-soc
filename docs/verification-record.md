@@ -1,5 +1,16 @@
 # Verification record
 
+## V0.5.9 health endpoint verification — 2026-12-27
+
+- Confirmed clean `main` at `2ed299a89dd065df02f608e377cb08f8cb232b6f`, equal to `origin/main`; `v0.5.9` was absent locally, remotely, and from GitHub Releases before edits.
+- Existing health behavior was already safe: liveness returned only `UP`; readiness mapped database validation to `UP`/`DOWN` and HTTP 200/503; `ReadinessService` caught `SQLException` and logged only its exception type. No runtime behavior change was justified.
+- Existing coverage had a liveness HTTP check, a readiness failure HTTP check, a PostgreSQL-backed readiness success check, and service tests for invalid/unavailable connections. It lacked readiness success/error response assertions at the MVC boundary and an `SQLException` from `Connection.isValid`.
+- Added MVC tests using the real `ReadinessService` with a deterministic mocked `DataSource`: liveness returns HTTP 200 and exactly `{"status":"UP"}` without opening a connection; successful readiness returns HTTP 200 and exactly `{"status":"UP"}`; an unavailable connection with a synthetic JDBC URL, hostname, username, password, and SQL text returns HTTP 503 and exactly `{"status":"DOWN"}`. Added a service regression test for an exception during connection validation.
+- The checked-in OpenAPI called implemented health routes “Proposed” and omitted the JSON schema for the existing readiness 503 response. Updated operation descriptions and documented the safe `Health` response for both readiness statuses.
+- Focused `SecurityWebMvcTest` and `ReadinessServiceTest`: 17 tests passed, 0 failures/errors/skips. Full `mvnw.cmd --batch-mode --no-transfer-progress clean verify`: 178 tests, 0 failures/errors, 24 PostgreSQL/Testcontainers tests skipped because the local Docker Desktop daemon is unavailable. The Docker endpoint check confirmed the daemon could not be reached; the skipped PostgreSQL tests are not counted as passed.
+- Parsed the OpenAPI YAML and verified the expected health paths, 200/503 response codes, JSON media types, and `Health` schema references; `git diff --check` passed.
+- Hosted main CI and tag-triggered release verification are recorded after completion below.
+
 ## V0.5.8 Git release-history integrity audit — 2026-12-26
 
 - Confirmed before editing that `main` and `origin/main` were aligned at `70abf4fa8f5bd0d93cbcb898714fd1f7da72f49c`; `v0.5.8` did not exist locally, remotely, or as a GitHub Release.
