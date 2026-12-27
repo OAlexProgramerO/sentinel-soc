@@ -9,7 +9,8 @@
 - The checked-in OpenAPI called implemented health routes “Proposed” and omitted the JSON schema for the existing readiness 503 response. Updated operation descriptions and documented the safe `Health` response for both readiness statuses.
 - Focused `SecurityWebMvcTest` and `ReadinessServiceTest`: 17 tests passed, 0 failures/errors/skips. Full `mvnw.cmd --batch-mode --no-transfer-progress clean verify`: 178 tests, 0 failures/errors, 24 PostgreSQL/Testcontainers tests skipped because the local Docker Desktop daemon is unavailable. The Docker endpoint check confirmed the daemon could not be reached; the skipped PostgreSQL tests are not counted as passed.
 - Parsed the OpenAPI YAML and verified the expected health paths, 200/503 response codes, JSON media types, and `Health` schema references; `git diff --check` passed.
-- Hosted main CI and tag-triggered release verification are recorded after completion below.
+- Hosted [main CI run 52138679630](https://github.com/OAlexProgramerO/sentinel-soc/actions/runs/52138679630) passed: 178 tests, 0 failures, 0 errors, and 0 skips, including all 24 PostgreSQL/Testcontainers tests against Docker Engine 29.4.2. Docker Compose validation and PostgreSQL/application startup passed; the readiness endpoint returned `{"status":"UP"}`.
+- Hosted [release-history audit run 52138679543](https://github.com/OAlexProgramerO/sentinel-soc/actions/runs/52138679543) passed and uploaded its report artifact.
 
 ## V0.5.8 Git release-history integrity audit — 2026-12-26
 

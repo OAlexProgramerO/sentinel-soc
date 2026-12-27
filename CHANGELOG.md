@@ -20,7 +20,8 @@ Health endpoint verification.
 ### Validation
 
 - Focused health checks passed: 17 tests, 0 failures, 0 errors, 0 skips.
-- `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed: 178 tests, 0 failures, 0 errors, and 24 PostgreSQL/Testcontainers tests skipped because Docker Desktop is unavailable locally. Hosted CI must execute the PostgreSQL tests before release.
+- Local `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed: 178 tests, 0 failures, 0 errors, and 24 PostgreSQL/Testcontainers tests skipped because Docker Desktop is unavailable locally.
+- Hosted [GitHub Actions run 52138679630](https://github.com/OAlexProgramerO/sentinel-soc/actions/runs/52138679630) passed: 178 tests, 0 failures, 0 errors, 0 skips, including all 24 PostgreSQL/Testcontainers tests. Docker Compose validation and application/PostgreSQL startup also passed; readiness returned `{"status":"UP"}`.
 
 ## [0.5.8] - 2026-12-26
 
