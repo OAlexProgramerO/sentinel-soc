@@ -1,6 +1,9 @@
 spring:
   application:
     name: sentinel-soc
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
   profiles:
     default: local
   jpa:

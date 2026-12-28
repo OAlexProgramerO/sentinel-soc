@@ -1,8 +1,8 @@
 spring:
   datasource:
-    url: ${DB_URL}
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
+    url: ${sentinel.database.url}
+    username: ${sentinel.database.username}
+    password: ${sentinel.database.password}
     hikari:
       maximum-pool-size: ${DB_POOL_MAX_SIZE:20}
       minimum-idle: ${DB_POOL_MIN_IDLE:2}
@@ -10,8 +10,8 @@ spring:
       validation-timeout: 2000
       max-lifetime: 1800000
   flyway:
-    user: ${DB_MIGRATION_USERNAME}
-    password: ${DB_MIGRATION_PASSWORD}
+    user: ${sentinel.database.migration-username}
+    password: ${sentinel.database.migration-password}
 
 springdoc:
   api-docs:
@@ -21,3 +21,11 @@ springdoc:
 
 server:
   forward-headers-strategy: none
+
+sentinel:
+  database:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    migration-username: ${DB_MIGRATION_USERNAME}
+    migration-password: ${DB_MIGRATION_PASSWORD}

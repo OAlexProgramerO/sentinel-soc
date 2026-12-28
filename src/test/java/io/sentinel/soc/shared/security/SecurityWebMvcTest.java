@@ -1,5 +1,6 @@
 package io.sentinel.soc.shared.security;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -23,10 +24,13 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -36,6 +40,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest
+@ExtendWith(OutputCaptureExtension.class)
 @Import({
   ApplicationInfoController.class,
   HealthController.class,
@@ -68,7 +73,48 @@ class SecurityWebMvcTest {
         .andExpect(jsonPath("$.name").value("Sentinel SOC"))
         .andExpect(jsonPath("$.version").value("0.3.0"))
         .andExpect(jsonPath("$.apiBasePath").value("/api/v1"))
+        .andExpect(jsonPath("$.database").doesNotExist())
+        .andExpect(jsonPath("$.password").doesNotExist())
         .andExpect(header().exists(RequestIdFilter.HEADER_NAME));
+  }
+
+  @Test
+  void doesNotExposeSensitiveExceptionDetailsInHealthErrorsApiErrorsOrLogs(CapturedOutput output)
+      throws Exception {
+    String testOnlySecret = "TEST_ONLY_SECRET_MARKER_NOT_A_CREDENTIAL";
+    String diagnostic =
+        "jdbc:postgresql://db.internal.example:5432/sentinel user=app password=" + testOnlySecret;
+    given(dataSource.getConnection()).willThrow(new SQLException(diagnostic));
+
+    mockMvc
+        .perform(get("/api/v1/health/ready"))
+        .andExpect(status().isServiceUnavailable())
+        .andExpect(content().json("{\"status\":\"DOWN\"}", true))
+        .andExpect(
+            content()
+                .string(
+                    org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString(testOnlySecret))));
+
+    given(applicationInfoService.getInformation()).willThrow(new IllegalStateException(diagnostic));
+    mockMvc
+        .perform(get("/api/v1/info"))
+        .andExpect(status().isInternalServerError())
+        .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
+        .andExpect(jsonPath("$.detail").value("The request could not be completed."))
+        .andExpect(jsonPath("$.exception").doesNotExist())
+        .andExpect(
+            content()
+                .string(
+                    org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString(testOnlySecret))));
+
+    assertThat(output.getAll())
+        .doesNotContain(
+            testOnlySecret,
+            "db.internal.example",
+            "password=",
+            "Using generated security password");
   }
 
   @Test

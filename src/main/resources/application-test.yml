@@ -2,10 +2,22 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
+  datasource:
+    url: ${sentinel.database.url}
+    username: ${sentinel.database.username}
+    password: ${sentinel.database.password}
   flyway:
-    user: sentinel_migrator
-    password: sentinel_migrator_test
+    user: ${sentinel.database.migration-username}
+    password: ${sentinel.database.migration-password}
 
 springdoc:
   api-docs:
     enabled: true
+
+sentinel:
+  database:
+    url: jdbc:postgresql://localhost:5432/sentinel_soc_test
+    username: sentinel_app
+    password: sentinel_app_test
+    migration-username: sentinel_migrator
+    migration-password: sentinel_migrator_test
