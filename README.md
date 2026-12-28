@@ -2,7 +2,7 @@
 
 **Defensive Security Operations Center backend · Java 25 LTS · Spring Boot**
 
-Sentinel SOC is a defensive backend and versioned REST API. The long-term goal is to receive authorized security events, normalize them, evaluate explainable detection rules, and support alert triage and incident investigation. The current implementation, verified through **V0.5.9**, remains an early foundation: a synthetic asset registry and its audit trail. It does not implement event ingestion or processing, detection rules, alerts, or incident workflows. Asset name and description limits count Unicode code points consistently across the API, Java validation, and PostgreSQL. Invalid asset requests return safe, field-specific details when the field can be identified. Automated tests verify that runtime OpenAPI for existing asset and audit routes, parameters, and responses matches the checked-in contract. PostgreSQL integration tests also verify that the runtime role cannot alter, delete, or truncate populated audit entries. Public liveness and readiness endpoints report only `UP` or `DOWN`; readiness failure returns HTTP 503 without database diagnostics. GitHub Actions verifies valid annotated version tags against `main` and publishes a GitHub Release after Maven verification; a separate non-blocking audit reports tag, release, and documented-version inconsistencies.
+Sentinel SOC is a defensive backend and versioned REST API. The long-term goal is to receive authorized security events, normalize them, evaluate explainable detection rules, and support alert triage and incident investigation. The current implementation, verified through **V0.5.10**, remains an early foundation: a synthetic asset registry and its audit trail. It does not implement event ingestion or processing, detection rules, alerts, or incident workflows. Asset name and description limits count Unicode code points consistently across the API, Java validation, and PostgreSQL. Invalid asset requests return safe, field-specific details when the field can be identified. Automated tests verify that runtime OpenAPI for existing asset and audit routes, parameters, and responses matches the checked-in contract. PostgreSQL integration tests also verify that the runtime role cannot alter, delete, or truncate populated audit entries. Public liveness and readiness endpoints report only `UP` or `DOWN`; readiness failure returns HTTP 503 without database diagnostics. Configuration validation rejects missing or blank database connection settings; regression tests verify error responses and logs do not disclose exception details. GitHub Actions verifies valid annotated version tags against `main` and publishes a GitHub Release after Maven verification; a separate non-blocking audit reports tag, release, and documented-version inconsistencies.
 
 The Angular console `sentinel-console` is a separate future project. This repository contains no frontend and does not depend on `sentinel-console` or other roadmap projects.
 
@@ -86,7 +86,7 @@ Versions below reflect the current build and local container configuration, rath
 
 The Maven dependency-management BOM supplies versions for dependencies not independently pinned in `pom.xml`.
 
-## Implemented releases through V0.5.9
+## Implemented releases through V0.5.10
 
 | Release | Implemented capability |
 |---|---|
@@ -108,6 +108,7 @@ The Maven dependency-management BOM supplies versions for dependencies not indep
 | `V0.5.7` | Added tag-triggered GitHub Actions verification and GitHub Release publication for annotated `vMAJOR.MINOR.PATCH` tags whose commits are in `main`. No application behavior or SOC capabilities changed. |
 | `V0.5.8` | Added a non-blocking Git release-history audit for tag targets, `main` ancestry, GitHub Releases, documented versions, and prerelease metadata; reports are available as workflow summaries and artifacts. No tags or releases are changed automatically. |
 | `V0.5.9` | Added health endpoint tests for liveness, successful readiness, unavailable/invalid database checks, exact response bodies, HTTP status codes, and absence of database diagnostics; corrected health endpoint OpenAPI descriptions and response schemas. Runtime behavior is unchanged. |
+| `V0.5.10` | Rejects missing or blank required database settings at startup and adds regression tests for secret-like values in `/api/v1/info`, health/error responses, and logs. Documents required environment variables and safe local setup; database permissions and API behavior are unchanged. |
 
 ### API routes
 
@@ -148,6 +149,22 @@ See the [threat model](docs/security/threat-model.md), [verification checklist](
 - JDK 25 LTS.
 - Docker Engine/Desktop with Docker Compose for the simplest local run and PostgreSQL integration tests.
 - The Maven Wrapper is included; a global Maven installation is not required.
+
+### Configuration
+
+The local profile reads `.env` as a properties file. Copy `.env.example` to `.env` and set unique local values; `.env` and `.env.*` are ignored by Git (except the tracked `.env.example`). Never put real credentials in source, tests, or logs.
+
+| Variable | Required when | Default / purpose |
+|---|---|---|
+| `POSTGRES_ADMIN_PASSWORD` | Running Docker Compose | No default; local PostgreSQL administrator password. |
+| `DB_PASSWORD` | Running the application | No default; application database password. |
+| `DB_MIGRATION_USERNAME` | Running the application | No local default; database migration account. Docker Compose defaults it to `sentinel_migrator`. |
+| `DB_MIGRATION_PASSWORD` | Running the application | No default; database migration account password. |
+| `DB_URL` | Production profile | Local default: `jdbc:postgresql://localhost:5432/sentinel_soc`. |
+| `DB_USERNAME` | Production profile | Local default: `sentinel_app`. |
+| `POSTGRES_PORT`, `SERVER_PORT` | Optional | Local defaults: `5432` and `8080`. |
+
+Production requires nonblank `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `DB_MIGRATION_USERNAME`, and `DB_MIGRATION_PASSWORD`. Optional connection-pool settings use profile-specific defaults. The application rejects missing or blank required database settings during startup; use distinct local values and do not reuse production credentials.
 
 ### Start the application and database
 
@@ -251,7 +268,7 @@ No repository license has been selected. Technical source, API contracts, and en
 
 **Backend defensivo de Centro de Operaciones de Seguridad · Java 25 LTS · Spring Boot**
 
-Sentinel SOC es un backend defensivo y una API REST versionada. El objetivo a largo plazo es recibir eventos de seguridad autorizados, normalizarlos, evaluar reglas de detección explicables y permitir la clasificación de alertas y la investigación de incidentes. La implementación actual, verificada hasta **V0.5.9**, sigue siendo una base inicial: un registro sintético de activos y su historial de auditoría. No implementa ingesta ni procesamiento de eventos, reglas de detección, alertas ni flujos de incidentes. Los límites del nombre y la descripción cuentan puntos de código Unicode de forma coherente en la API, la validación Java y PostgreSQL. Las solicitudes inválidas de activos devuelven detalles seguros y específicos del campo cuando es posible identificarlo. Las pruebas automáticas verifican que el OpenAPI generado en runtime para las rutas, parámetros y respuestas existentes de activos y auditoría coincida con el contrato versionado. Las pruebas de integración PostgreSQL también verifican que el rol de runtime no pueda modificar, eliminar ni truncar registros de auditoría existentes. Los endpoints públicos de liveness y readiness solo informan `UP` o `DOWN`; un fallo de readiness devuelve HTTP 503 sin diagnósticos de base de datos. GitHub Actions verifica las etiquetas de versión anotadas y válidas contra `main` y publica un GitHub Release después de la verificación Maven; otra auditoría no bloqueante informa inconsistencias entre etiquetas, releases y versiones documentadas.
+Sentinel SOC es un backend defensivo y una API REST versionada. El objetivo a largo plazo es recibir eventos de seguridad autorizados, normalizarlos, evaluar reglas de detección explicables y permitir la clasificación de alertas y la investigación de incidentes. La implementación actual, verificada hasta **V0.5.10**, sigue siendo una base inicial: un registro sintético de activos y su historial de auditoría. No implementa ingesta ni procesamiento de eventos, reglas de detección, alertas ni flujos de incidentes. Los límites del nombre y la descripción cuentan puntos de código Unicode de forma coherente en la API, la validación Java y PostgreSQL. Las solicitudes inválidas de activos devuelven detalles seguros y específicos del campo cuando es posible identificarlo. Las pruebas automáticas verifican que el OpenAPI generado en runtime para las rutas, parámetros y respuestas existentes de activos y auditoría coincida con el contrato versionado. Las pruebas de integración PostgreSQL también verifican que el rol de runtime no pueda modificar, eliminar ni truncar registros de auditoría existentes. Los endpoints públicos de liveness y readiness solo informan `UP` o `DOWN`; un fallo de readiness devuelve HTTP 503 sin diagnósticos de base de datos. La validación de configuración rechaza ajustes de conexión a la base de datos ausentes o en blanco; las pruebas de regresión verifican que las respuestas de error y los logs no revelen detalles de excepciones. GitHub Actions verifica las etiquetas de versión anotadas y válidas contra `main` y publica un GitHub Release después de la verificación Maven; otra auditoría no bloqueante informa inconsistencias entre etiquetas, releases y versiones documentadas.
 
 La consola Angular `sentinel-console` es un proyecto futuro separado. Este repositorio no contiene frontend y no depende de `sentinel-console` ni de otros proyectos de la hoja de ruta.
 
@@ -335,7 +352,7 @@ Las versiones siguientes reflejan la compilación y la configuración de contene
 
 El BOM de gestión de dependencias de Maven proporciona las versiones de las dependencias que no están fijadas por separado en `pom.xml`.
 
-## Versiones implementadas hasta V0.5.9
+## Versiones implementadas hasta V0.5.10
 
 | Versión | Capacidad implementada |
 |---|---|
@@ -357,6 +374,7 @@ El BOM de gestión de dependencias de Maven proporciona las versiones de las dep
 | `V0.5.7` | Se añadió verificación y publicación de GitHub Release en GitHub Actions para etiquetas de versión anotadas `vMAJOR.MINOR.PATCH` cuyo commit pertenece a `main`. No cambió el comportamiento de la aplicación ni se añadieron capacidades SOC. |
 | `V0.5.8` | Se añadió una auditoría no bloqueante del historial de versiones Git para destinos de etiquetas, pertenencia al historial de `main`, GitHub Releases, versiones documentadas y metadatos de prerelease; los informes están disponibles en resúmenes y artefactos de workflows. No se modifican etiquetas ni releases automáticamente. |
 | `V0.5.9` | Se añadieron pruebas de health para liveness, readiness correcto, fallos de conexión/validación de base de datos, cuerpos exactos, códigos HTTP y ausencia de diagnósticos de base de datos; se corrigieron las descripciones OpenAPI y los esquemas de respuesta de health. El comportamiento en runtime no cambia. |
+| `V0.5.10` | Rechaza ajustes de conexión a la base de datos obligatorios ausentes o en blanco al iniciar y añade pruebas de regresión para valores similares a secretos en `/api/v1/info`, respuestas de health/error y logs. Documenta las variables de entorno requeridas y una configuración local segura; los permisos de base de datos y el comportamiento de la API no cambian. |
 
 ### Rutas API
 
@@ -397,6 +415,22 @@ Consulta el [modelo de amenazas](docs/security/threat-model.md), la [lista de ve
 - JDK 25 LTS.
 - Docker Engine/Desktop con Docker Compose para la ejecución local más sencilla y las pruebas de integración PostgreSQL.
 - El repositorio incluye Maven Wrapper; no se requiere instalación global de Maven.
+
+### Configuración
+
+El perfil local lee `.env` como un archivo de propiedades. Copia `.env.example` a `.env` y define valores locales únicos; Git ignora `.env` y `.env.*` (excepto el `.env.example` versionado). Nunca incluyas credenciales reales en el código, las pruebas ni los logs.
+
+| Variable | Requerida cuando | Valor predeterminado / propósito |
+|---|---|---|
+| `POSTGRES_ADMIN_PASSWORD` | Se ejecuta Docker Compose | Sin valor predeterminado; contraseña del administrador de PostgreSQL local. |
+| `DB_PASSWORD` | Se ejecuta la aplicación | Sin valor predeterminado; contraseña de la aplicación para la base de datos. |
+| `DB_MIGRATION_USERNAME` | Se ejecuta la aplicación | Sin valor predeterminado local; cuenta de migración. Docker Compose usa `sentinel_migrator` por defecto. |
+| `DB_MIGRATION_PASSWORD` | Se ejecuta la aplicación | Sin valor predeterminado; contraseña de la cuenta de migración. |
+| `DB_URL` | Perfil de producción | Valor local: `jdbc:postgresql://localhost:5432/sentinel_soc`. |
+| `DB_USERNAME` | Perfil de producción | Valor local: `sentinel_app`. |
+| `POSTGRES_PORT`, `SERVER_PORT` | Opcionales | Valores locales: `5432` y `8080`. |
+
+Producción requiere valores no vacíos para `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `DB_MIGRATION_USERNAME` y `DB_MIGRATION_PASSWORD`. Los ajustes opcionales del pool de conexiones usan valores predeterminados específicos del perfil. La aplicación rechaza al iniciar los ajustes obligatorios de base de datos ausentes o en blanco; usa valores locales distintos y no reutilices credenciales de producción.
 
 ### Iniciar la aplicación y la base de datos
 
