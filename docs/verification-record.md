@@ -10,6 +10,7 @@
 - `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed: 190 tests, 0 failures, 0 errors, and 24 skipped. `FoundationPostgresIntegrationTest` accounts for all 24 skips because the local Docker Desktop engine is unavailable; PostgreSQL integration did not execute locally and is not counted as passed.
 - Docker Compose model validation passed with validation-only environment values. `git check-ignore` confirmed `.env`, `.env.local`, and `.env.production` are ignored, and `git ls-files` confirmed none are tracked. `git diff --check` passed.
 - Maven and Surefire outputs contained no synthetic secret marker, password diagnostic, or generated Spring Security development password. No actual credentials were used in tests or validation. Hosted PostgreSQL integration and GitHub publication remain unverified by this local run.
+- Review of the baseline CI logs found fixed validation-only strings printed in step environment summaries (not real credentials). Updated CI to generate per-run random test credentials and mask them before subsequent Compose steps; verification of that log change is pending the next hosted workflow run.
 
 ## V0.5.9 health endpoint verification — 2026-12-27
 

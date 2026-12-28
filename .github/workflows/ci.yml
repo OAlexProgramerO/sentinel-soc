@@ -33,19 +33,22 @@ jobs:
       - name: Build and test
         if: ${{ hashFiles('pom.xml') && hashFiles('mvnw') }}
         run: ./mvnw --batch-mode --no-transfer-progress verify
+      - name: Generate masked validation credentials
+        if: ${{ always() && hashFiles('pom.xml') && hashFiles('mvnw') }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in POSTGRES_ADMIN_PASSWORD DB_PASSWORD DB_MIGRATION_PASSWORD; do
+            value="$(openssl rand -hex 32)"
+            printf '::add-mask::%s\n' "$value"
+            printf '%s=%s\n' "$name" "$value" >> "$GITHUB_ENV"
+          done
       - name: Validate Docker Compose configuration
         if: ${{ hashFiles('pom.xml') && hashFiles('mvnw') }}
-        env:
-          POSTGRES_ADMIN_PASSWORD: validation-only-admin
-          DB_PASSWORD: validation-only-app
-          DB_MIGRATION_PASSWORD: validation-only-migrator
         run: docker compose config --quiet
       - name: Start application and PostgreSQL
         if: ${{ hashFiles('pom.xml') && hashFiles('mvnw') }}
         env:
-          POSTGRES_ADMIN_PASSWORD: validation-only-admin
-          DB_PASSWORD: validation-only-app
-          DB_MIGRATION_PASSWORD: validation-only-migrator
           SERVER_PORT: '18080'
           POSTGRES_PORT: '15432'
         run: |
@@ -64,10 +67,6 @@ jobs:
         run: docker compose logs || true
       - name: Stop application stack
         if: ${{ always() && hashFiles('pom.xml') }}
-        env:
-          POSTGRES_ADMIN_PASSWORD: validation-only-admin
-          DB_PASSWORD: validation-only-app
-          DB_MIGRATION_PASSWORD: validation-only-migrator
         run: docker compose down --volumes
       - name: Publish test reports
         if: ${{ always() && hashFiles('pom.xml') }}
