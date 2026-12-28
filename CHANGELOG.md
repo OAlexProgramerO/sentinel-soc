@@ -2,6 +2,31 @@
 
 All notable changes are documented here. The project follows Semantic Versioning principles; milestones before 1.0.0 are not stable production releases.
 
+## [0.5.10] - 2026-12-28
+
+Configuration security verification.
+
+### Fixed
+
+- Added validated database configuration properties so missing or blank database URL, usernames, and passwords fail during application startup.
+- Disabled Spring Boot's unused generated in-memory development user, which logged a generated password despite the application's stateless security configuration disabling form login and HTTP Basic. Existing route authorization is unchanged.
+
+### Tests
+
+- Added configuration tests for missing and blank required settings, plus acceptance of a complete configuration.
+- Added HTTP and log regression checks that use synthetic test-only markers to verify `/api/v1/info`, health/error responses, and application logs do not disclose exception diagnostics.
+- No real credentials were added to tests or logs; no API, database permission, or migration changes were made.
+
+### Documentation
+
+- Documented required environment variables, local defaults, safe `.env` setup, and Git exclusion behavior in both README sections.
+
+### Validation
+
+- `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed: 190 tests, 0 failures, 0 errors, and 24 PostgreSQL/Testcontainers tests skipped because Docker Desktop is unavailable locally.
+- Docker Compose configuration validation passed with validation-only values. `.env`, `.env.*`, and local variants are ignored by Git; no local secret files are tracked.
+- Hosted GitHub Actions Maven/PostgreSQL verification and release publication remain required; this local run does not establish either result.
+
 ## [0.5.9] - 2026-12-27
 
 Health endpoint verification.

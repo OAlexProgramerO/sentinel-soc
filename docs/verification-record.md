@@ -1,5 +1,16 @@
 # Verification record
 
+## V0.5.10 configuration security verification — 2026-12-28
+
+- Before editing, confirmed `main` and `origin/main` were aligned at `44603d3d8b2b0fc51941039f7441cd047b9505a9`, matching the published v0.5.9 baseline. No local or remote `v0.5.10` tag or GitHub Release existed.
+- Existing configuration required database secrets to be present in environment placeholders, but blank values passed into datasource configuration without explicit validation. Existing error and readiness handlers logged only exception types and returned generic/safe bodies, but lacked regression tests covering sensitive-looking diagnostics at both HTTP and logging boundaries.
+- Spring Boot's unused fallback in-memory user also logged its generated development password when the stateless security filter chain disabled form login and HTTP Basic. Disabled that unused autoconfiguration; protected route authorization and API behavior remain unchanged.
+- Added validated `sentinel.database` properties for URL, runtime username/password, and migration username/password. Local defaults remain limited to non-sensitive URL/username values; passwords have no defaults. The production profile requires all five properties. The test profile retains synthetic database-only values.
+- Added configuration tests rejecting missing or blank values for each required setting and accepting a complete nonblank configuration. Added HTTP/log tests using a synthetic marker to verify `/api/v1/info`, readiness failure, internal API errors, and captured application logs omit the marker, JDBC host, and password diagnostic.
+- `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed: 190 tests, 0 failures, 0 errors, and 24 skipped. `FoundationPostgresIntegrationTest` accounts for all 24 skips because the local Docker Desktop engine is unavailable; PostgreSQL integration did not execute locally and is not counted as passed.
+- Docker Compose model validation passed with validation-only environment values. `git check-ignore` confirmed `.env`, `.env.local`, and `.env.production` are ignored, and `git ls-files` confirmed none are tracked. `git diff --check` passed.
+- Maven and Surefire outputs contained no synthetic secret marker, password diagnostic, or generated Spring Security development password. No actual credentials were used in tests or validation. Hosted PostgreSQL integration and GitHub publication remain unverified by this local run.
+
 ## V0.5.9 health endpoint verification — 2026-12-27
 
 - Confirmed clean `main` at `2ed299a89dd065df02f608e377cb08f8cb232b6f`, equal to `origin/main`; `v0.5.9` was absent locally, remotely, and from GitHub Releases before edits.
