@@ -25,7 +25,7 @@ Configuration security verification.
 
 - `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed: 190 tests, 0 failures, 0 errors, and 24 PostgreSQL/Testcontainers tests skipped because Docker Desktop is unavailable locally.
 - Docker Compose configuration validation passed. CI generates and masks per-run ephemeral credentials rather than printing fixed values; `.env`, `.env.*`, and local variants are ignored by Git, and no local secret files are tracked.
-- Hosted GitHub Actions Maven/PostgreSQL verification and release publication remain required; this local run does not establish either result.
+- Hosted [GitHub Actions Build and verify run 52344726362](https://github.com/OAlexProgramerO/sentinel-soc/actions/runs/52344726362) passed all 190 tests, including all 24 PostgreSQL integration tests, Compose validation, and application/PostgreSQL startup checks. Database test credentials were masked in CI output. Tag-triggered release verification and publication remain required.
 
 ## [0.5.9] - 2026-12-27
 

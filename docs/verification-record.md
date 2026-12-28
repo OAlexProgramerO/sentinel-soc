@@ -11,6 +11,8 @@
 - Docker Compose model validation passed with validation-only environment values. `git check-ignore` confirmed `.env`, `.env.local`, and `.env.production` are ignored, and `git ls-files` confirmed none are tracked. `git diff --check` passed.
 - Maven and Surefire outputs contained no synthetic secret marker, password diagnostic, or generated Spring Security development password. No actual credentials were used in tests or validation. Hosted PostgreSQL integration and GitHub publication remain unverified by this local run.
 - Review of the baseline CI logs found fixed validation-only strings printed in step environment summaries (not real credentials). Updated CI to generate per-run random test credentials and mask them before subsequent Compose steps; verification of that log change is pending the next hosted workflow run.
+- Hosted [main Build and verify run 52344726362](https://github.com/OAlexProgramerO/sentinel-soc/actions/runs/52344726362) passed on `73cc6afe69e991a3eab2b6405a28bdfcb43ceb65`: 190 tests, 0 failures/errors/skips, including all 24 PostgreSQL integration tests. Compose validation, PostgreSQL/application startup, readiness, and `/api/v1/info` smoke checks passed.
+- CI log review confirmed per-run database values were masked and found no prior fixed validation values, test-only secret marker, or generated Spring Security password. The separate [release-history audit run 52344726300](https://github.com/OAlexProgramerO/sentinel-soc/actions/runs/52344726300) also passed. Tag-triggered Maven verification and GitHub Release publication remain pending.
 
 ## V0.5.9 health endpoint verification — 2026-12-27
 
