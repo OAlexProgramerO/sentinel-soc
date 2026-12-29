@@ -287,7 +287,38 @@ class SecurityWebMvcTest {
         .perform(get("/api/v1/info"))
         .andExpect(header().string("X-Content-Type-Options", "nosniff"))
         .andExpect(header().string("X-Frame-Options", "DENY"))
-        .andExpect(header().exists("Content-Security-Policy"));
+        .andExpect(
+            header()
+                .string(
+                    "Content-Security-Policy",
+                    "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"))
+        .andExpect(header().string("Referrer-Policy", "no-referrer"))
+        .andExpect(header().doesNotExist("Strict-Transport-Security"));
+  }
+
+  @Test
+  void appliesHttpStrictTransportSecurityOnlyToSecureRequests() throws Exception {
+    mockMvc
+        .perform(get("/api/v1/info").secure(true))
+        .andExpect(
+            header().string("Strict-Transport-Security", "max-age=31536000 ; includeSubDomains"));
+  }
+
+  @Test
+  void rejectsCorsRequestsFromOriginsOutsideTheConfiguredAllowlist() throws Exception {
+    mockMvc
+        .perform(get("/api/v1/info").header("Origin", "https://untrusted.example.test"))
+        .andExpect(status().isForbidden())
+        .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+
+    mockMvc
+        .perform(
+            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options(
+                    "/api/v1/info")
+                .header("Origin", "https://untrusted.example.test")
+                .header("Access-Control-Request-Method", "GET"))
+        .andExpect(status().isForbidden())
+        .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
   }
 
   @Configuration(proxyBeanMethods = false)

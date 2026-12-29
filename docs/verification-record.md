@@ -1,5 +1,15 @@
 # Verification record
 
+## V0.5.11 HTTP security verification — 2026-12-29
+
+- Before editing, confirmed `main` and `origin/main` were aligned at `0a2c5eaa5891972d55a364397005b4396d24e900`, with a clean worktree and official `origin` URL. No local or remote `v0.5.11` tag or GitHub Release existed.
+- Existing Spring Security configuration already set CSP to `default-src 'none'; frame-ancestors 'none'; base-uri 'none'`, denied framing, enabled `nosniff`, and configured CORS only for `/api/v1/**` with an empty default origin allowlist, no credentials, and bounded methods/headers. Default Spring Security HSTS was already conditional on secure requests. No authorization change or duplicate HSTS setup was needed.
+- Added explicit `Referrer-Policy: no-referrer`. Expanded MVC response tests to assert exact CSP, frame, MIME, and referrer headers; HSTS appears on a secure request and is absent on HTTP. Requests from an unconfigured origin, including CORS preflight, are rejected.
+- Documented the API-only CSP rationale, effective CORS limits, conditional HSTS behavior, and TLS-terminating edge responsibility in `docs/03-quality-and-security.md`. No production certification or full security compliance claim is made.
+- Focused Java 25 `SecurityWebMvcTest`: 16 tests, 0 failures, 0 errors, 0 skips.
+- Java 25 `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed: 192 tests reported, 0 failures, 0 errors, and 24 skips. All 24 skipped tests are `FoundationPostgresIntegrationTest`; Docker Desktop is unavailable locally, so PostgreSQL integration did not execute locally and is not counted as passed. Spotless and packaging passed.
+- `git diff --check` passed. Hosted CI supplies the Docker-backed integration evidence and gates the tagged release publication.
+
 ## V0.5.10 configuration security verification — 2026-12-28
 
 - Before editing, confirmed `main` and `origin/main` were aligned at `44603d3d8b2b0fc51941039f7441cd047b9505a9`, matching the published v0.5.9 baseline. No local or remote `v0.5.10` tag or GitHub Release existed.

@@ -2,6 +2,32 @@
 
 All notable changes are documented here. The project follows Semantic Versioning principles; milestones before 1.0.0 are not stable production releases.
 
+## [0.5.11] - 2026-12-29
+
+HTTP security configuration verification.
+
+### Changed
+
+- Added the explicit `Referrer-Policy: no-referrer` response header.
+- Retained existing CSP, frame denial, and MIME sniffing protections. Verified Spring Security's HSTS behavior applies only to secure requests; no duplicate HSTS configuration was introduced.
+- No authorization rules, role permissions, CORS allowlist, endpoints, or business behavior changed.
+
+### Tests
+
+- Expanded HTTP response tests to assert exact CSP, frame, MIME, and referrer headers.
+- Verified HSTS is present on secure requests and absent on plain HTTP.
+- Verified unconfigured CORS origins are rejected for normal and preflight requests.
+
+### Documentation
+
+- Documented response header policy, the empty-by-default CORS allowlist, and the TLS termination boundary for HSTS in the security quality requirements.
+
+### Validation
+
+- Focused `SecurityWebMvcTest` passed: 16 tests, 0 failures, 0 errors, 0 skips.
+- Java 25 `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed: 192 tests, 0 failures, 0 errors, and 24 PostgreSQL/Testcontainers tests skipped because Docker Desktop is unavailable locally.
+- Hosted CI is the release gate for Docker-backed integration tests, Maven verification, and publication; local skipped integration tests are not counted as passed.
+
 ## [0.5.10] - 2026-12-28
 
 Configuration security verification.

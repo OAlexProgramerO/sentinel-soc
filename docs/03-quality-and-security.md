@@ -16,6 +16,18 @@
 
 Use least privilege, deny-by-default, boundary validation, data minimization, safe error mapping, audited sensitive actions, maintained dependencies, and explicit residual-risk reporting. TLS is required outside local development. Keep credentials out of source and logs; separate database runtime and migration privileges. Limit request bodies, batches, fields, parsing complexity, and query cost. Use parameterized queries and allow-listed sort/filter fields.
 
+### HTTP response security
+
+The API response security headers are enforced by the Spring Security filter chain and covered by MVC response tests:
+
+- Content Security Policy: `default-src 'none'; frame-ancestors 'none'; base-uri 'none'`. The backend serves API/documentation responses rather than an application UI; the policy remains a restrictive defense-in-depth response header, not a frontend policy.
+- Frame protection: `X-Frame-Options: DENY`, with CSP `frame-ancestors 'none'`.
+- MIME sniffing: `X-Content-Type-Options: nosniff`.
+- Referrer handling: `Referrer-Policy: no-referrer`.
+- HSTS: Spring Security's default `max-age=31536000 ; includeSubDomains` is emitted only when the servlet request is secure; plain HTTP responses do not receive it. A TLS-terminating deployment where the application does not observe HTTPS must set HSTS at its trusted TLS edge. This repository does not configure a deployment edge or forwarded-protocol trust.
+
+CORS is restricted to `/api/v1/**`, does not allow credentials, and uses only explicitly configured origins; the default allowlist is empty. Allowed methods and headers are bounded in `SecurityConfiguration`. MVC tests verify an origin outside that allowlist is rejected for both a normal request and a preflight request. No origin is added by this verification.
+
 Threats and planned evidence are in `docs/security/threat-model.md`; prioritized controls reference OWASP ASVS 5.0.0 in `docs/security/verification-checklist.md`. This is not a claim of full standard coverage or certification.
 
 ## Test strategy
