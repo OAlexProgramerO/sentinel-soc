@@ -2,6 +2,20 @@
 
 All notable changes are documented here. The project follows Semantic Versioning principles; milestones before 1.0.0 are not stable production releases.
 
+## [0.5.12] - 2026-12-30
+
+API error-handling verification.
+
+### Tests
+
+- Expanded MVC regression tests for Problem Details response fields, status, media type, request ID header/body correlation, and deterministic unexpected-error output.
+- Verified that unexpected exception diagnostics and oversized submitted filter values are not returned in HTTP responses or application logs. Test markers are synthetic and are not credentials.
+- No production behavior, routes, authorization, dependencies, or database behavior changed; no verified implementation defect required a fix.
+
+### Documentation
+
+- Documented the verified API error response behavior, optional request-path `instance`, and non-disclosure test coverage in the security quality requirements.
+
 ## [0.5.11] - 2026-12-29
 
 HTTP security configuration verification.

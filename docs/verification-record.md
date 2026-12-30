@@ -1,5 +1,16 @@
 # Verification record
 
+## V0.5.12 API error-handling verification — 2026-12-30
+
+- Before editing, confirmed a clean `main` worktree aligned with `origin/main` at `5a3167fc65d5062918ab1d7c157cdb5365afa7db`; no local or remote `v0.5.12` tag or GitHub Release existed.
+- Existing handlers already returned fixed Problem Details for expected and unexpected failures, propagated request IDs, and logged only the request ID and unexpected exception class. No verified implementation defect required a production behavior change.
+- Strengthened MVC tests to assert exact Problem Details fields and media types for representative validation, authentication, authorization, and unexpected-error responses; check request ID header/body correlation; verify identical repeated unexpected-error bodies for the same request ID; and reject leakage of synthetic SQL, credential-like diagnostics, or oversized submitted filter values.
+- Updated the security quality requirements and changelog with the verified behavior. No endpoints, authorization rules, dependencies, database behavior, or business behavior changed.
+- Focused Java 25 `SecurityWebMvcTest` and `AssetControllerWebMvcTest`: 78 tests, 0 failures, 0 errors, 0 skips.
+- Java 25 `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed: 193 tests reported, 0 failures, 0 errors, and 24 PostgreSQL/Testcontainers tests skipped because Docker is unavailable locally. PostgreSQL integration did not execute locally and is not counted as passed. Spotless and packaging passed.
+- Maven console and Surefire reports contained no synthetic request marker, diagnostic marker, database hostname, password-like text, or SQL statement. `git diff --check` passed.
+- Hosted CI remains the release gate for Docker-backed integration tests, Maven verification, and tagged pre-release publication.
+
 ## V0.5.11 HTTP security verification — 2026-12-29
 
 - Before editing, confirmed `main` and `origin/main` were aligned at `0a2c5eaa5891972d55a364397005b4396d24e900`, with a clean worktree and official `origin` URL. No local or remote `v0.5.11` tag or GitHub Release existed.

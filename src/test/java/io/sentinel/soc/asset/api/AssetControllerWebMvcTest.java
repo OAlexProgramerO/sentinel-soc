@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -510,19 +511,34 @@ class AssetControllerWebMvcTest {
 
   @Test
   void rejectsOversizedSearchWithoutEchoingSubmittedText() throws Exception {
-    String search = "x".repeat(AssetInventoryFilter.MAX_SEARCH_LENGTH + 1);
+    String search =
+        "TEST_ONLY_REQUEST_VALUE_MARKER_" + "x".repeat(AssetInventoryFilter.MAX_SEARCH_LENGTH + 1);
+    String requestId = "cc8358d4-3f48-46a2-bce0-a8a3cf607a6a";
 
     mockMvc
         .perform(
             get("/api/v1/assets")
                 .queryParam("search", search)
+                .header(RequestIdFilter.HEADER_NAME, requestId)
                 .with(authentication(SentinelRole.ASSET_READ)))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.code").value("INVALID_PARAMETER"))
-        .andExpect(jsonPath("$.errors[0].field").value("search"))
+        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(header().string(RequestIdFilter.HEADER_NAME, requestId))
         .andExpect(
-            jsonPath("$.errors[0].message").value("Must not exceed 128 Unicode code points."))
-        .andExpect(jsonPath("$.detail").value("One or more asset filter values are invalid."));
+            content()
+                .json(
+                    "{\"instance\":\"/api/v1/assets\",\"title\":\"Invalid asset filter\","
+                        + "\"status\":400,\"detail\":\"One or more asset filter values are "
+                        + "invalid.\",\"code\":\"INVALID_PARAMETER\",\"requestId\":\""
+                        + requestId
+                        + "\",\"errors\":[{\"field\":\"search\",\"message\":\"Must not exceed "
+                        + "128 Unicode code points.\"}]}",
+                    true))
+        .andExpect(
+            content()
+                .string(
+                    org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("TEST_ONLY_REQUEST_VALUE_MARKER"))));
 
     verifyNoInteractions(assetService);
   }

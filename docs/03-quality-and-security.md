@@ -16,6 +16,12 @@
 
 Use least privilege, deny-by-default, boundary validation, data minimization, safe error mapping, audited sensitive actions, maintained dependencies, and explicit residual-risk reporting. TLS is required outside local development. Keep credentials out of source and logs; separate database runtime and migration privileges. Limit request bodies, batches, fields, parsing complexity, and query cost. Use parameterized queries and allow-listed sort/filter fields.
 
+### API error responses
+
+Controller and security-filter errors use `application/problem+json` with stable status, title, detail, error code, and request correlation ID fields. Validation errors may include field names and fixed validation messages, but do not include submitted values. Unexpected controller exceptions return a generic internal-error detail; the application log records the correlation ID and exception class without the exception message or stack trace. MVC-generated Problem Details may include the request path in the optional `instance` member; query strings and request bodies are not included. Do not put credentials or other secrets in URLs.
+
+MVC tests verify response structure and media type for representative validation, authentication, authorization, and unexpected-error cases, plus correlation-header propagation, deterministic unexpected-error responses, and non-disclosure of synthetic diagnostic and submitted-input markers. These tests are evidence for the covered cases, not a security certification.
+
 ### HTTP response security
 
 The API response security headers are enforced by the Spring Security filter chain and covered by MVC response tests:

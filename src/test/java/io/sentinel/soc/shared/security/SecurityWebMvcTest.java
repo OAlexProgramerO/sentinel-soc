@@ -83,7 +83,10 @@ class SecurityWebMvcTest {
       throws Exception {
     String testOnlySecret = "TEST_ONLY_SECRET_MARKER_NOT_A_CREDENTIAL";
     String diagnostic =
-        "jdbc:postgresql://db.internal.example:5432/sentinel user=app password=" + testOnlySecret;
+        "jdbc:postgresql://db.internal.example:5432/sentinel user=app password="
+            + testOnlySecret
+            + " SELECT * FROM accounts";
+    String requestId = "cc8358d4-3f48-46a2-bce0-a8a3cf607a6a";
     given(dataSource.getConnection()).willThrow(new SQLException(diagnostic));
 
     mockMvc
@@ -97,23 +100,48 @@ class SecurityWebMvcTest {
                         org.hamcrest.Matchers.containsString(testOnlySecret))));
 
     given(applicationInfoService.getInformation()).willThrow(new IllegalStateException(diagnostic));
-    mockMvc
-        .perform(get("/api/v1/info"))
-        .andExpect(status().isInternalServerError())
-        .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
-        .andExpect(jsonPath("$.detail").value("The request could not be completed."))
-        .andExpect(jsonPath("$.exception").doesNotExist())
-        .andExpect(
-            content()
-                .string(
-                    org.hamcrest.Matchers.not(
-                        org.hamcrest.Matchers.containsString(testOnlySecret))));
+    var firstError =
+        mockMvc
+            .perform(get("/api/v1/info").header(RequestIdFilter.HEADER_NAME, requestId))
+            .andExpect(status().isInternalServerError())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(header().string(RequestIdFilter.HEADER_NAME, requestId))
+            .andExpect(jsonPath("$.status").value(500))
+            .andExpect(jsonPath("$.title").value("Internal server error"))
+            .andExpect(jsonPath("$.detail").value("The request could not be completed."))
+            .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
+            .andExpect(jsonPath("$.requestId").value(requestId))
+            .andExpect(jsonPath("$.exception").doesNotExist())
+            .andExpect(jsonPath("$.trace").doesNotExist())
+            .andExpect(
+                content()
+                    .json(
+                        "{\"instance\":\"/api/v1/info\",\"title\":\"Internal server error\","
+                            + "\"status\":500,\"detail\":\"The request could not be completed.\","
+                            + "\"code\":\"INTERNAL_ERROR\",\"requestId\":\""
+                            + requestId
+                            + "\"}",
+                        true))
+            .andExpect(
+                content()
+                    .string(
+                        org.hamcrest.Matchers.not(
+                            org.hamcrest.Matchers.containsString(diagnostic))))
+            .andReturn();
+
+    var repeatedError =
+        mockMvc
+            .perform(get("/api/v1/info").header(RequestIdFilter.HEADER_NAME, requestId))
+            .andReturn();
+    assertThat(repeatedError.getResponse().getContentAsString())
+        .isEqualTo(firstError.getResponse().getContentAsString());
 
     assertThat(output.getAll())
         .doesNotContain(
             testOnlySecret,
             "db.internal.example",
             "password=",
+            "SELECT * FROM accounts",
             "Using generated security password");
   }
 
@@ -170,6 +198,55 @@ class SecurityWebMvcTest {
         .andExpect(jsonPath("$.exception").doesNotExist())
         .andExpect(jsonPath("$.trace").doesNotExist())
         .andExpect(jsonPath("$.requestId").exists());
+  }
+
+  @Test
+  void returnsCorrelatedProblemDetailsForAuthenticationAndAuthorizationFailures() throws Exception {
+    String requestId = "4ec77433-12ab-4b71-9a9d-bb7a0dd9af60";
+
+    mockMvc
+        .perform(get("/api/v1/assets").header(RequestIdFilter.HEADER_NAME, requestId))
+        .andExpect(status().isUnauthorized())
+        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(header().string(RequestIdFilter.HEADER_NAME, requestId))
+        .andExpect(jsonPath("$.status").value(401))
+        .andExpect(jsonPath("$.title").value("Authentication required"))
+        .andExpect(
+            jsonPath("$.detail").value("Authentication is required to access this resource."))
+        .andExpect(jsonPath("$.requestId").value(requestId))
+        .andExpect(
+            content()
+                .json(
+                    "{\"status\":401,\"title\":\"Authentication required\","
+                        + "\"detail\":\"Authentication is required to access "
+                        + "this resource.\",\"code\":\"UNAUTHENTICATED\",\"requestId\":\""
+                        + requestId
+                        + "\"}",
+                    true));
+
+    mockMvc
+        .perform(
+            get("/api/v1/assets")
+                .header(RequestIdFilter.HEADER_NAME, requestId)
+                .with(
+                    org.springframework.security.test.web.servlet.request
+                        .SecurityMockMvcRequestPostProcessors.user("test")))
+        .andExpect(status().isForbidden())
+        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(header().string(RequestIdFilter.HEADER_NAME, requestId))
+        .andExpect(jsonPath("$.status").value(403))
+        .andExpect(jsonPath("$.title").value("Access denied"))
+        .andExpect(jsonPath("$.detail").value("You are not allowed to access this resource."))
+        .andExpect(jsonPath("$.requestId").value(requestId))
+        .andExpect(
+            content()
+                .json(
+                    "{\"status\":403,\"title\":\"Access denied\","
+                        + "\"detail\":\"You are not allowed to access this "
+                        + "resource.\",\"code\":\"ACCESS_DENIED\",\"requestId\":\""
+                        + requestId
+                        + "\"}",
+                    true));
   }
 
   @ParameterizedTest
