@@ -2,6 +2,20 @@
 
 All notable changes are documented here. The project follows Semantic Versioning principles; milestones before 1.0.0 are not stable production releases.
 
+## [0.5.13] - 2026-12-31
+
+API request correlation verification.
+
+### Tests
+
+- Added coverage for generated request IDs, accepted and lowercased valid IDs, and replacement of missing, empty, malformed, nil, and control-character IDs.
+- Verified request ID isolation across concurrent requests, MDC cleanup, and matching correlation in response headers, Problem Details, and structured logs.
+- Verified malformed correlation metadata and internal diagnostics are not exposed through response metadata or logs. No production defect or API behavior change was required.
+
+### Documentation
+
+- Documented existing request-ID validation, normalization, replacement, and MDC lifecycle behavior with MVC and filter-level test evidence.
+
 ## [0.5.12] - 2026-12-30
 
 API error-handling verification.

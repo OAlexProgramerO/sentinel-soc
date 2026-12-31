@@ -22,6 +22,10 @@ Controller and security-filter errors use `application/problem+json` with stable
 
 MVC tests verify response structure and media type for representative validation, authentication, authorization, and unexpected-error cases, plus correlation-header propagation, deterministic unexpected-error responses, and non-disclosure of synthetic diagnostic and submitted-input markers. These tests are evidence for the covered cases, not a security certification.
 
+### Request correlation
+
+The API accepts `X-Request-Id` only when it is a UUID matching the request-ID filter's existing format and policy; accepted values are normalized to lowercase. Missing or malformed values, including values with control characters, are replaced with a generated UUID before being used as the response header, request attribute, Problem Details correlation field, or logging MDC value. The filter removes its MDC value after request processing. Tests cover generated and accepted IDs, rejected malformed values, response/error/log correlation, and concurrent requests with distinct IDs.
+
 ### HTTP response security
 
 The API response security headers are enforced by the Spring Security filter chain and covered by MVC response tests:

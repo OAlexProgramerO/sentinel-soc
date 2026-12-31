@@ -22,6 +22,7 @@ import io.sentinel.soc.shared.web.GlobalExceptionHandler;
 import io.sentinel.soc.shared.web.RequestIdFilter;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.UUID;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -38,6 +39,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
 @WebMvcTest
 @ExtendWith(OutputCaptureExtension.class)
@@ -75,7 +77,37 @@ class SecurityWebMvcTest {
         .andExpect(jsonPath("$.apiBasePath").value("/api/v1"))
         .andExpect(jsonPath("$.database").doesNotExist())
         .andExpect(jsonPath("$.password").doesNotExist())
-        .andExpect(header().exists(RequestIdFilter.HEADER_NAME));
+        .andExpect(
+            header()
+                .string(
+                    RequestIdFilter.HEADER_NAME,
+                    org.hamcrest.Matchers.matchesPattern(
+                        "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")));
+  }
+
+  @Test
+  void replacesMalformedRequestIdBeforeProblemDetailsAndStructuredLogging(CapturedOutput output)
+      throws Exception {
+    String malformedRequestId = "bad-id\r\nX-Injected: TEST_ONLY_CORRELATION_MARKER";
+    String internalDiagnostic = "TEST_ONLY_INTERNAL_DIAGNOSTIC_MARKER";
+    given(applicationInfoService.getInformation())
+        .willThrow(new IllegalStateException(internalDiagnostic));
+
+    MvcResult result =
+        mockMvc
+            .perform(get("/api/v1/info").header(RequestIdFilter.HEADER_NAME, malformedRequestId))
+            .andExpect(status().isInternalServerError())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+            .andReturn();
+
+    String generatedRequestId = result.getResponse().getHeader(RequestIdFilter.HEADER_NAME);
+    assertThat(UUID.fromString(generatedRequestId).toString()).isEqualTo(generatedRequestId);
+    assertThat(result.getResponse().getContentAsString())
+        .contains("\"requestId\":\"" + generatedRequestId + "\"")
+        .doesNotContain(malformedRequestId, internalDiagnostic);
+    assertThat(output.getAll())
+        .contains(generatedRequestId)
+        .doesNotContain(malformedRequestId, internalDiagnostic, "X-Injected");
   }
 
   @Test

@@ -1,5 +1,17 @@
 # Verification record
 
+## V0.5.13 API request correlation verification — 2026-12-31
+
+- Before editing, confirmed a clean `main` worktree aligned with `origin/main` at `aff17a5ff9923690b4752277bfcbdffd379f9a15`; no local or remote `v0.5.13` tag or GitHub Release existed.
+- Existing request-ID handling already preserved valid UUIDs in lowercase, replaced missing or invalid values with generated UUIDs, propagated the chosen ID to the response/request attribute/MDC, and removed the MDC key after request processing. No verified production defect required changing runtime behavior.
+- Expanded filter tests for generated IDs, valid uppercase normalization, invalid/missing/empty/nil/control-character inputs, request metadata, MDC cleanup, and concurrent requests held simultaneously to verify per-request ID isolation.
+- Expanded MVC coverage to assert generated UUID response headers and that a malformed control-character request ID is replaced consistently in the Problem Details body and structured logs without exposing the supplied value or internal exception diagnostic.
+- Documented the established correlation policy and test evidence in the security quality requirements and changelog.
+- Focused Java 25 `RequestIdFilterTest` and `SecurityWebMvcTest`: 26 tests, 0 failures, 0 errors, 0 skips.
+- Java 25 `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed: 200 tests reported, 0 failures, 0 errors, and 24 PostgreSQL/Testcontainers tests skipped because Docker is unavailable locally. PostgreSQL integration did not execute locally and is not counted as passed. Spotless and packaging passed.
+- Maven console and Surefire reports contained no synthetic malformed-ID marker, internal diagnostic marker, database hostname, or password-like text. `git diff --check` passed.
+- Hosted CI remains the release gate for Docker-backed integration tests, Maven verification, and tagged pre-release publication.
+
 ## V0.5.12 API error-handling verification — 2026-12-30
 
 - Before editing, confirmed a clean `main` worktree aligned with `origin/main` at `5a3167fc65d5062918ab1d7c157cdb5365afa7db`; no local or remote `v0.5.12` tag or GitHub Release existed.
