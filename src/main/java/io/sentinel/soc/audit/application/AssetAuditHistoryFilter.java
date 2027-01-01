@@ -1,6 +1,5 @@
-package io.sentinel.soc.asset.application;
+package io.sentinel.soc.audit.application;
 
-import io.sentinel.soc.asset.domain.AssetAuditAction;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;

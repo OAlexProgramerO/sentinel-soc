@@ -1,8 +1,9 @@
-package io.sentinel.soc.asset.infrastructure;
+package io.sentinel.soc.audit.infrastructure;
 
-import io.sentinel.soc.asset.application.AssetAuditHistoryFilter;
-import io.sentinel.soc.asset.domain.AssetAuditAction;
-import io.sentinel.soc.asset.domain.AssetAuditEntry;
+import io.sentinel.soc.audit.application.AssetAuditAction;
+import io.sentinel.soc.audit.application.AssetAuditEntry;
+import io.sentinel.soc.audit.application.AssetAuditHistoryFilter;
+import io.sentinel.soc.audit.application.port.AssetAuditRepository;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -16,17 +17,18 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public class AuditEntryRepository {
+public class JdbcAssetAuditRepository implements AssetAuditRepository {
 
   private static final RowMapper<AssetAuditEntry> ASSET_AUDIT_ENTRY_ROW_MAPPER =
-      AuditEntryRepository::mapAssetAuditEntry;
+      JdbcAssetAuditRepository::mapAssetAuditEntry;
 
   private final JdbcTemplate jdbcTemplate;
 
-  public AuditEntryRepository(JdbcTemplate jdbcTemplate) {
+  public JdbcAssetAuditRepository(JdbcTemplate jdbcTemplate) {
     this.jdbcTemplate = jdbcTemplate;
   }
 
+  @Override
   public Optional<AssetAuditEntry> findById(UUID eventId) {
     return jdbcTemplate
         .query(
@@ -38,6 +40,7 @@ public class AuditEntryRepository {
         .findFirst();
   }
 
+  @Override
   public void append(UUID actorId, AssetAuditAction action, UUID assetId, Instant occurredAt) {
     jdbcTemplate.update(
         """
@@ -56,6 +59,7 @@ public class AuditEntryRepository {
     return findPageByAssetId(assetId, limit, offset, AssetAuditHistoryFilter.empty());
   }
 
+  @Override
   public List<AssetAuditEntry> findPageByAssetId(
       UUID assetId, int limit, long offset, AssetAuditHistoryFilter filter) {
     List<Object> parameters = new ArrayList<>();
@@ -74,6 +78,7 @@ public class AuditEntryRepository {
     return countByAssetId(assetId, AssetAuditHistoryFilter.empty());
   }
 
+  @Override
   public long countByAssetId(UUID assetId, AssetAuditHistoryFilter filter) {
     List<Object> parameters = new ArrayList<>();
     String whereClause = historyWhereClause(assetId, filter, parameters);

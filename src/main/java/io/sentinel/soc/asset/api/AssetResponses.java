@@ -2,10 +2,10 @@ package io.sentinel.soc.asset.api;
 
 import io.sentinel.soc.asset.application.AssetService;
 import io.sentinel.soc.asset.domain.Asset;
-import io.sentinel.soc.asset.domain.AssetAuditAction;
-import io.sentinel.soc.asset.domain.AssetAuditEntry;
 import io.sentinel.soc.asset.domain.AssetStatus;
 import io.sentinel.soc.asset.domain.AssetType;
+import io.sentinel.soc.audit.application.AssetAuditAction;
+import io.sentinel.soc.audit.application.AssetAuditEntry;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;

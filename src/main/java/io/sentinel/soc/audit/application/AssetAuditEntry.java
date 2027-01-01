@@ -1,4 +1,4 @@
-package io.sentinel.soc.asset.domain;
+package io.sentinel.soc.audit.application;
 
 import java.time.Instant;
 import java.util.UUID;

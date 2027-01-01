@@ -1,5 +1,6 @@
 package io.sentinel.soc.asset.application;
 
+import static io.sentinel.soc.audit.application.AssetAuditAction.ASSET_REGISTERED;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -8,17 +9,18 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import io.sentinel.soc.asset.application.port.AssetRepository;
 import io.sentinel.soc.asset.domain.Asset;
-import io.sentinel.soc.asset.domain.AssetAuditAction;
-import io.sentinel.soc.asset.domain.AssetAuditEntry;
 import io.sentinel.soc.asset.domain.AssetNotFoundException;
 import io.sentinel.soc.asset.domain.AssetPageRequestException;
 import io.sentinel.soc.asset.domain.AssetStateConflictException;
 import io.sentinel.soc.asset.domain.AssetStatus;
 import io.sentinel.soc.asset.domain.AssetType;
-import io.sentinel.soc.asset.domain.AuditEventNotFoundException;
-import io.sentinel.soc.asset.infrastructure.AssetRepository;
-import io.sentinel.soc.asset.infrastructure.AuditEntryRepository;
+import io.sentinel.soc.audit.application.AssetAuditAction;
+import io.sentinel.soc.audit.application.AssetAuditEntry;
+import io.sentinel.soc.audit.application.AssetAuditHistoryFilter;
+import io.sentinel.soc.audit.application.AssetAuditOperations;
+import io.sentinel.soc.audit.application.AuditEventNotFoundException;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -34,7 +36,7 @@ class AssetServiceTest {
 
   @Mock private AssetRepository assetRepository;
 
-  @Mock private AuditEntryRepository auditEntryRepository;
+  @Mock private AssetAuditOperations auditOperations;
 
   @InjectMocks private AssetService assetService;
 
@@ -46,9 +48,8 @@ class AssetServiceTest {
 
     assertThat(asset.status()).isEqualTo(AssetStatus.ACTIVE);
     verify(assetRepository).insert(asset);
-    verify(auditEntryRepository)
-        .append(
-            eq(actorId), eq(AssetAuditAction.ASSET_REGISTERED), eq(asset.id()), any(Instant.class));
+    verify(auditOperations)
+        .appendAssetEvent(eq(actorId), eq(ASSET_REGISTERED), eq(asset.id()), any(Instant.class));
   }
 
   @Test
@@ -92,10 +93,8 @@ class AssetServiceTest {
             new AssetAuditEntry(
                 UUID.randomUUID(), assetId, AssetAuditAction.ASSET_REGISTERED, occurredAt));
     given(assetRepository.findById(assetId)).willReturn(Optional.of(existingAsset));
-    given(auditEntryRepository.findPageByAssetId(assetId, 2, 4, AssetAuditHistoryFilter.empty()))
-        .willReturn(entries);
-    given(auditEntryRepository.countByAssetId(assetId, AssetAuditHistoryFilter.empty()))
-        .willReturn(7L);
+    given(auditOperations.getAssetHistory(assetId, 2, 2, AssetAuditHistoryFilter.empty()))
+        .willReturn(new AssetAuditOperations.AssetAuditPage(entries, 2, 2, 7, true));
 
     AssetService.AssetAuditPage page = assetService.getAuditHistory(assetId, 2, 2);
 
@@ -105,8 +104,7 @@ class AssetServiceTest {
     assertThat(page.totalElements()).isEqualTo(7);
     assertThat(page.hasNext()).isTrue();
     verify(assetRepository).findById(assetId);
-    verify(auditEntryRepository).findPageByAssetId(assetId, 2, 4, AssetAuditHistoryFilter.empty());
-    verify(auditEntryRepository).countByAssetId(assetId, AssetAuditHistoryFilter.empty());
+    verify(auditOperations).getAssetHistory(assetId, 2, 2, AssetAuditHistoryFilter.empty());
   }
 
   @Test
@@ -122,16 +120,15 @@ class AssetServiceTest {
             new AssetAuditEntry(
                 UUID.randomUUID(), assetId, AssetAuditAction.ASSET_UPDATED, occurredAt));
     given(assetRepository.findById(assetId)).willReturn(Optional.of(existingAsset));
-    given(auditEntryRepository.findPageByAssetId(assetId, 2, 0, filter)).willReturn(entries);
-    given(auditEntryRepository.countByAssetId(assetId, filter)).willReturn(1L);
+    given(auditOperations.getAssetHistory(assetId, 0, 2, filter))
+        .willReturn(new AssetAuditOperations.AssetAuditPage(entries, 0, 2, 1, false));
 
     AssetService.AssetAuditPage page = assetService.getAuditHistory(assetId, 0, 2, filter);
 
     assertThat(page.items()).containsExactlyElementsOf(entries);
     assertThat(page.totalElements()).isEqualTo(1);
     assertThat(page.hasNext()).isFalse();
-    verify(auditEntryRepository).findPageByAssetId(assetId, 2, 0, filter);
-    verify(auditEntryRepository).countByAssetId(assetId, filter);
+    verify(auditOperations).getAssetHistory(assetId, 0, 2, filter);
   }
 
   @Test
@@ -142,7 +139,7 @@ class AssetServiceTest {
     assertThatThrownBy(() -> assetService.getAuditHistory(assetId, 0, 25))
         .isInstanceOf(AssetNotFoundException.class);
 
-    verifyNoInteractions(auditEntryRepository);
+    verifyNoInteractions(auditOperations);
   }
 
   @Test
@@ -154,20 +151,20 @@ class AssetServiceTest {
             UUID.randomUUID(),
             AssetAuditAction.ASSET_UPDATED,
             Instant.parse("2026-12-11T12:00:00Z"));
-    given(auditEntryRepository.findById(eventId)).willReturn(Optional.of(entry));
+    given(auditOperations.getAssetEvent(eventId)).willReturn(entry);
 
     assertThat(assetService.getAuditEvent(eventId)).isEqualTo(entry);
-    verify(auditEntryRepository).findById(eventId);
+    verify(auditOperations).getAssetEvent(eventId);
   }
 
   @Test
   void reportsAnUnknownAssetAuditEventId() {
     UUID eventId = UUID.randomUUID();
-    given(auditEntryRepository.findById(eventId)).willReturn(Optional.empty());
+    given(auditOperations.getAssetEvent(eventId))
+        .willThrow(new AuditEventNotFoundException(eventId));
 
     assertThatThrownBy(() -> assetService.getAuditEvent(eventId))
         .isInstanceOf(AuditEventNotFoundException.class);
-    verify(auditEntryRepository).findById(eventId);
   }
 
   @Test
@@ -183,7 +180,7 @@ class AssetServiceTest {
     assertThatThrownBy(() -> assetService.getAuditHistory(assetId, 0, 101))
         .isInstanceOf(AssetPageRequestException.class);
 
-    verifyNoInteractions(assetRepository, auditEntryRepository);
+    verifyNoInteractions(assetRepository, auditOperations);
   }
 
   @Test
@@ -221,7 +218,7 @@ class AssetServiceTest {
             assetService.update(assetId, "Updated", AssetType.SERVER, null, UUID.randomUUID()))
         .isInstanceOf(AssetStateConflictException.class);
 
-    verifyNoInteractions(auditEntryRepository);
+    verifyNoInteractions(auditOperations);
   }
 
   @Test
@@ -234,7 +231,7 @@ class AssetServiceTest {
     assertThatThrownBy(() -> assetService.deactivate(assetId, UUID.randomUUID()))
         .isInstanceOf(AssetStateConflictException.class);
 
-    verifyNoInteractions(auditEntryRepository);
+    verifyNoInteractions(auditOperations);
   }
 
   @Test
@@ -246,7 +243,7 @@ class AssetServiceTest {
     assertThatThrownBy(() -> assetService.deactivate(assetId, actorId))
         .isInstanceOf(AssetStateConflictException.class);
 
-    verifyNoInteractions(auditEntryRepository);
+    verifyNoInteractions(auditOperations);
   }
 
   @Test

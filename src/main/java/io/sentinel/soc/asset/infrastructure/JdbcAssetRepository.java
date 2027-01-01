@@ -1,6 +1,7 @@
 package io.sentinel.soc.asset.infrastructure;
 
 import io.sentinel.soc.asset.application.AssetInventoryFilter;
+import io.sentinel.soc.asset.application.port.AssetRepository;
 import io.sentinel.soc.asset.domain.Asset;
 import io.sentinel.soc.asset.domain.AssetStatus;
 import io.sentinel.soc.asset.domain.AssetType;
@@ -18,16 +19,17 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public class AssetRepository {
+public class JdbcAssetRepository implements AssetRepository {
 
-  private static final RowMapper<Asset> ASSET_ROW_MAPPER = AssetRepository::mapAsset;
+  private static final RowMapper<Asset> ASSET_ROW_MAPPER = JdbcAssetRepository::mapAsset;
 
   private final JdbcTemplate jdbcTemplate;
 
-  public AssetRepository(JdbcTemplate jdbcTemplate) {
+  public JdbcAssetRepository(JdbcTemplate jdbcTemplate) {
     this.jdbcTemplate = jdbcTemplate;
   }
 
+  @Override
   public void insert(Asset asset) {
     jdbcTemplate.update(
         """
@@ -43,6 +45,7 @@ public class AssetRepository {
         toUtc(asset.updatedAt()));
   }
 
+  @Override
   public Optional<Asset> findById(UUID assetId) {
     return jdbcTemplate
         .query("SELECT * FROM sentinel.assets WHERE id = ?", ASSET_ROW_MAPPER, assetId)
@@ -50,10 +53,7 @@ public class AssetRepository {
         .findFirst();
   }
 
-  public List<Asset> findPage(int limit, long offset) {
-    return findPage(limit, offset, AssetInventoryFilter.empty());
-  }
-
+  @Override
   public List<Asset> findPage(int limit, long offset, AssetInventoryFilter filter) {
     List<Object> parameters = new ArrayList<>();
     String whereClause = whereClause(filter, parameters);
@@ -66,6 +66,7 @@ public class AssetRepository {
     return jdbcTemplate.query(sql, ASSET_ROW_MAPPER, parameters.toArray());
   }
 
+  @Override
   public long count(AssetInventoryFilter filter) {
     List<Object> parameters = new ArrayList<>();
     String whereClause = whereClause(filter, parameters);
@@ -92,6 +93,7 @@ public class AssetRepository {
     return conditions.isEmpty() ? "" : " WHERE " + String.join(" AND ", conditions);
   }
 
+  @Override
   public int updateActive(
       UUID assetId, String name, AssetType type, String description, Instant updatedAt) {
     return jdbcTemplate.update(
@@ -107,6 +109,7 @@ public class AssetRepository {
         assetId);
   }
 
+  @Override
   public int deactivateActive(UUID assetId, Instant updatedAt) {
     return jdbcTemplate.update(
         """

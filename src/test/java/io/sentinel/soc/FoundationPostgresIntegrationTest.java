@@ -9,19 +9,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import io.sentinel.soc.asset.application.AssetInventoryFilter;
 import io.sentinel.soc.asset.application.AssetService;
+import io.sentinel.soc.asset.application.port.AssetRepository;
 import io.sentinel.soc.asset.domain.Asset;
-import io.sentinel.soc.asset.domain.AssetAuditAction;
-import io.sentinel.soc.asset.domain.AssetAuditEntry;
 import io.sentinel.soc.asset.domain.AssetStateConflictException;
 import io.sentinel.soc.asset.domain.AssetStatus;
 import io.sentinel.soc.asset.domain.AssetType;
-import io.sentinel.soc.asset.infrastructure.AssetRepository;
-import io.sentinel.soc.asset.infrastructure.AuditEntryRepository;
+import io.sentinel.soc.audit.application.AssetAuditAction;
+import io.sentinel.soc.audit.application.AssetAuditEntry;
+import io.sentinel.soc.audit.infrastructure.JdbcAssetAuditRepository;
 import io.sentinel.soc.identity.application.ActorIdentityService;
-import io.sentinel.soc.shared.security.ExternalSubject;
+import io.sentinel.soc.identity.application.ExternalSubject;
+import io.sentinel.soc.identity.application.SentinelRole;
 import io.sentinel.soc.shared.security.SentinelPrincipal;
-import io.sentinel.soc.shared.security.SentinelRole;
 import io.sentinel.soc.shared.security.SentinelRoleMapper;
 import java.net.URI;
 import java.sql.SQLException;
@@ -59,7 +60,7 @@ class FoundationPostgresIntegrationTest {
 
   @Container
   static final PostgreSQLContainer<?> POSTGRES =
-      new PostgreSQLContainer<>("postgres:18.7-alpine3.24").withInitScript("db/test-init.sql");
+      new PostgreSQLContainer<>("postgres:17-alpine").withInitScript("db/test-init.sql");
 
   @Autowired private JdbcTemplate jdbcTemplate;
 
@@ -73,7 +74,7 @@ class FoundationPostgresIntegrationTest {
 
   @Autowired private AssetRepository assetRepository;
 
-  @Autowired private AuditEntryRepository auditEntryRepository;
+  @Autowired private JdbcAssetAuditRepository auditEntryRepository;
 
   @DynamicPropertySource
   static void configureDatabase(DynamicPropertyRegistry registry) {
@@ -134,7 +135,7 @@ class FoundationPostgresIntegrationTest {
             sameFutureTimestamp,
             sameFutureTimestamp));
 
-    assertThat(assetRepository.findPage(2, 0))
+    assertThat(assetRepository.findPage(2, 0, AssetInventoryFilter.empty()))
         .extracting(Asset::id)
         .containsExactly(smallerId, largerId);
   }
@@ -981,7 +982,7 @@ class FoundationPostgresIntegrationTest {
     mockMvc
         .perform(get("/api/v1/info"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.version").value("0.5.3"));
+        .andExpect(jsonPath("$.version").value("0.6.0"));
     mockMvc
         .perform(get("/api/v1/health/ready"))
         .andExpect(status().isOk())

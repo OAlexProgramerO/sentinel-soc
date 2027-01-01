@@ -1,16 +1,16 @@
 package io.sentinel.soc.asset.application;
 
+import io.sentinel.soc.asset.application.port.AssetRepository;
 import io.sentinel.soc.asset.domain.Asset;
-import io.sentinel.soc.asset.domain.AssetAuditAction;
-import io.sentinel.soc.asset.domain.AssetAuditEntry;
 import io.sentinel.soc.asset.domain.AssetNotFoundException;
 import io.sentinel.soc.asset.domain.AssetPageRequestException;
 import io.sentinel.soc.asset.domain.AssetStateConflictException;
 import io.sentinel.soc.asset.domain.AssetStatus;
 import io.sentinel.soc.asset.domain.AssetType;
-import io.sentinel.soc.asset.domain.AuditEventNotFoundException;
-import io.sentinel.soc.asset.infrastructure.AssetRepository;
-import io.sentinel.soc.asset.infrastructure.AuditEntryRepository;
+import io.sentinel.soc.audit.application.AssetAuditAction;
+import io.sentinel.soc.audit.application.AssetAuditEntry;
+import io.sentinel.soc.audit.application.AssetAuditHistoryFilter;
+import io.sentinel.soc.audit.application.AssetAuditOperations;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -25,11 +25,11 @@ public class AssetService {
   private static final int MAX_PAGE_NUMBER = 1000;
 
   private final AssetRepository assetRepository;
-  private final AuditEntryRepository auditEntryRepository;
+  private final AssetAuditOperations auditOperations;
 
-  public AssetService(AssetRepository assetRepository, AuditEntryRepository auditEntryRepository) {
+  public AssetService(AssetRepository assetRepository, AssetAuditOperations auditOperations) {
     this.assetRepository = assetRepository;
-    this.auditEntryRepository = auditEntryRepository;
+    this.auditOperations = auditOperations;
   }
 
   @Transactional
@@ -38,7 +38,7 @@ public class AssetService {
     Asset asset =
         new Asset(UUID.randomUUID(), name, type, description, AssetStatus.ACTIVE, now, now);
     assetRepository.insert(asset);
-    auditEntryRepository.append(actorId, AssetAuditAction.ASSET_REGISTERED, asset.id(), now);
+    auditOperations.appendAssetEvent(actorId, AssetAuditAction.ASSET_REGISTERED, asset.id(), now);
     return asset;
   }
 
@@ -72,19 +72,15 @@ public class AssetService {
       UUID assetId, int page, int size, AssetAuditHistoryFilter filter) {
     validatePage(page, size);
     get(assetId);
-    long offset = (long) page * size;
-    List<AssetAuditEntry> items =
-        auditEntryRepository.findPageByAssetId(assetId, size, offset, filter);
-    long totalElements = auditEntryRepository.countByAssetId(assetId, filter);
-    boolean hasNext = offset + items.size() < totalElements;
-    return new AssetAuditPage(items, page, size, totalElements, hasNext);
+    AssetAuditOperations.AssetAuditPage result =
+        auditOperations.getAssetHistory(assetId, page, size, filter);
+    return new AssetAuditPage(
+        result.items(), result.page(), result.size(), result.totalElements(), result.hasNext());
   }
 
   @Transactional(readOnly = true)
   public AssetAuditEntry getAuditEvent(UUID eventId) {
-    return auditEntryRepository
-        .findById(eventId)
-        .orElseThrow(() -> new AuditEventNotFoundException(eventId));
+    return auditOperations.getAssetEvent(eventId);
   }
 
   @Transactional
@@ -96,7 +92,7 @@ public class AssetService {
     if (updated == 0) {
       throw new AssetStateConflictException();
     }
-    auditEntryRepository.append(actorId, AssetAuditAction.ASSET_UPDATED, assetId, now);
+    auditOperations.appendAssetEvent(actorId, AssetAuditAction.ASSET_UPDATED, assetId, now);
     return assetRepository.findById(assetId).orElseThrow(() -> new AssetNotFoundException(assetId));
   }
 
@@ -109,7 +105,7 @@ public class AssetService {
     if (updated == 0) {
       throw new AssetStateConflictException();
     }
-    auditEntryRepository.append(actorId, AssetAuditAction.ASSET_DEACTIVATED, assetId, now);
+    auditOperations.appendAssetEvent(actorId, AssetAuditAction.ASSET_DEACTIVATED, assetId, now);
     return assetRepository.findById(assetId).orElseThrow(() -> new AssetNotFoundException(assetId));
   }
 

@@ -3,7 +3,9 @@ package io.sentinel.soc.asset.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import io.sentinel.soc.asset.domain.AssetAuditAction;
+import io.sentinel.soc.audit.application.AssetAuditAction;
+import io.sentinel.soc.audit.application.AssetAuditHistoryFilter;
+import io.sentinel.soc.audit.application.AssetAuditHistoryFilterException;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

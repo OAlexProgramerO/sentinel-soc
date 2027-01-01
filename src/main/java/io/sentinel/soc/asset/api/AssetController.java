@@ -1,8 +1,8 @@
 package io.sentinel.soc.asset.api;
 
-import io.sentinel.soc.asset.application.AssetAuditHistoryFilter;
 import io.sentinel.soc.asset.application.AssetInventoryFilter;
 import io.sentinel.soc.asset.application.AssetService;
+import io.sentinel.soc.audit.application.AssetAuditHistoryFilter;
 import io.sentinel.soc.shared.security.AuthenticatedActorResolver;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.headers.Header;
