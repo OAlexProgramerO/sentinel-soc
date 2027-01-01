@@ -2,6 +2,7 @@ package io.sentinel.soc.shared.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.sentinel.soc.identity.application.SentinelRole;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;

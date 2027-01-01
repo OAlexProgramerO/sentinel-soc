@@ -1,5 +1,6 @@
 package io.sentinel.soc.shared.security;
 
+import io.sentinel.soc.identity.application.ExternalSubject;
 import java.util.UUID;
 
 /** Internal identity passed to the application by a trusted Spring Security adapter. */

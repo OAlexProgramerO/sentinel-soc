@@ -3,6 +3,7 @@ package io.sentinel.soc.shared.security;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
+import io.sentinel.soc.identity.application.ExternalSubject;
 import java.net.URI;
 import org.junit.jupiter.api.Test;
 

@@ -1,4 +1,4 @@
-package io.sentinel.soc.shared.security;
+package io.sentinel.soc.identity.application;
 
 import java.net.URI;
 

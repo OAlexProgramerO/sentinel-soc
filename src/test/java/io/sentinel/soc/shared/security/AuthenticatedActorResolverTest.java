@@ -3,6 +3,7 @@ package io.sentinel.soc.shared.security;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.sentinel.soc.identity.application.ExternalSubject;
 import java.net.URI;
 import java.util.List;
 import java.util.UUID;

@@ -1,5 +1,6 @@
 package io.sentinel.soc.shared.security;
 
+import io.sentinel.soc.identity.application.SentinelRole;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.Set;

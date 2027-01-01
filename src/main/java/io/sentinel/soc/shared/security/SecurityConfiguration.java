@@ -1,5 +1,6 @@
 package io.sentinel.soc.shared.security;
 
+import io.sentinel.soc.identity.application.SentinelRole;
 import io.sentinel.soc.shared.configuration.SentinelProperties;
 import java.util.List;
 import org.springframework.context.annotation.Bean;
