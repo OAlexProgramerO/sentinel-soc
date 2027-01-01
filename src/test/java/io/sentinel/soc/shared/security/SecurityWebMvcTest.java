@@ -13,12 +13,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import io.sentinel.soc.api.web.GlobalExceptionHandler;
 import io.sentinel.soc.health.api.HealthController;
 import io.sentinel.soc.health.application.ReadinessService;
+import io.sentinel.soc.identity.application.ExternalSubject;
+import io.sentinel.soc.identity.application.SentinelRole;
 import io.sentinel.soc.info.api.ApplicationInfoController;
 import io.sentinel.soc.info.application.ApplicationInfoService;
 import io.sentinel.soc.shared.configuration.SentinelProperties;
-import io.sentinel.soc.shared.web.GlobalExceptionHandler;
 import io.sentinel.soc.shared.web.RequestIdFilter;
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -286,7 +288,7 @@ class SecurityWebMvcTest {
   void appliesReadAndManagePermissionsToEveryAssetRoute(SentinelRole role) throws Exception {
     given(applicationInfoService.getInformation())
         .willReturn(
-            new ApplicationInfoService.ApplicationInfoResponse("Sentinel SOC", "0.5.3", "/api/v1"));
+            new ApplicationInfoService.ApplicationInfoResponse("Sentinel SOC", "0.6.0", "/api/v1"));
     var principal =
         new SentinelPrincipal(
             java.util.UUID.randomUUID(),

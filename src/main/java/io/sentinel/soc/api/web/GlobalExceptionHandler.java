@@ -1,12 +1,14 @@
-package io.sentinel.soc.shared.web;
+package io.sentinel.soc.api.web;
 
-import io.sentinel.soc.asset.application.AssetAuditHistoryFilterException;
 import io.sentinel.soc.asset.application.AssetInventoryFilterException;
 import io.sentinel.soc.asset.domain.AssetNotFoundException;
 import io.sentinel.soc.asset.domain.AssetPageRequestException;
 import io.sentinel.soc.asset.domain.AssetStateConflictException;
-import io.sentinel.soc.asset.domain.AuditEventNotFoundException;
+import io.sentinel.soc.audit.application.AssetAuditHistoryFilterException;
+import io.sentinel.soc.audit.application.AuditEventNotFoundException;
 import io.sentinel.soc.shared.security.IdentityMappingException;
+import io.sentinel.soc.shared.web.ProblemDetailsFactory;
+import io.sentinel.soc.shared.web.RequestIdFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.ElementKind;
