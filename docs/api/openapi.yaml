@@ -1,8 +1,9 @@
 openapi: 3.1.0
 info:
   title: Sentinel SOC API
-  version: 0.5.3
+  version: 0.6.0
   description: |
+    V0.6.0 establishes internal module boundaries without changing API operations or schemas.
     V0.5.3 adds automated verification of the existing asset and audit API contract.
     All documented asset operations include the safe unexpected-server-error response.
     No routes or SOC capabilities were added.
@@ -506,7 +507,7 @@ components:
       required: [name, version, apiBasePath]
       properties:
         name: { type: string, example: Sentinel SOC }
-        version: { type: string, example: 0.5.3 }
+        version: { type: string, example: 0.6.0 }
         apiBasePath: { type: string, example: /api/v1 }
     Health:
       type: object

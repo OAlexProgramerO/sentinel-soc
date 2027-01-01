@@ -1,7 +1,4 @@
 spring:
-  jpa:
-    hibernate:
-      ddl-auto: validate
   datasource:
     url: ${sentinel.database.url}
     username: ${sentinel.database.username}
