@@ -96,7 +96,7 @@ jobs:
           fi
 
           release_args=(--title "Sentinel SOC $TAG" --generate-notes --verify-tag)
-          if [[ "$TAG" =~ ^v0\. ]]; then
+          if [[ "$TAG" =~ ^v0\. && "$TAG" != "v0.6.0" ]]; then
             release_args+=(--prerelease)
           fi
 
