@@ -6,6 +6,8 @@ All notable changes are documented here. The project follows Semantic Versioning
 
 Architectural evolution of the modular monolith.
 
+See the [V0.6.0 release notes](docs/release-notes/v0.6.0.md) for compatibility, verification, and known limitations.
+
 ### Changed
 
 - Separated asset, audit, identity, API adapter, and shared platform responsibilities. Added application-owned persistence ports and JDBC adapters for assets, audit, and actor identity.

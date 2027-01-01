@@ -8,7 +8,7 @@
 - The first final verification attempt failed only on Spotless formatting in moved Java files. Applied the repository formatter and reran the complete clean verification successfully; no tests were weakened or skipped by configuration.
 - Docker availability check failed because `dockerDesktopLinuxEngine` was unavailable. The 24 PostgreSQL/Testcontainers tests did not execute locally and are not counted as passed. Hosted CI must execute these tests before release.
 - Existing API, authorization, security, error-handling, OpenAPI contract, and application tests passed in the full suite. No database migration or permission grant was changed. No endpoint change was introduced.
-- Release workflow configuration marks exactly `v0.6.0` as stable rather than a prerelease. The branch has not yet been pushed, and no V0.6.0 commit, tag, workflow run, or GitHub Release has been created or verified.
+- Release workflow configuration marks exactly `v0.6.0` as stable rather than a prerelease and publishes the version-specific notes. The tag workflow and GitHub Release are gated on successful verification; see the corresponding GitHub Actions run and release for their final publication status.
 
 ## V0.5.13 API request correlation verification — 2026-12-31
 

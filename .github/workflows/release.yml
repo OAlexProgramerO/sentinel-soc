@@ -81,6 +81,10 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Check out tagged release notes
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.ref }}
       - name: Publish GitHub Release
         shell: bash
         env:
@@ -95,14 +99,20 @@ jobs:
             exit 0
           fi
 
-          release_args=(--title "Sentinel SOC $TAG" --generate-notes --verify-tag)
-          if [[ "$TAG" =~ ^v0\. && "$TAG" != "v0.6.0" ]]; then
-            release_args+=(--prerelease)
-          fi
-
-          if ! gh release create "$TAG" "${release_args[@]}"; then
-            echo "::error::Failed to publish GitHub Release for '$TAG'."
-            exit 1
+          release_args=(--title "Sentinel SOC $TAG" --verify-tag)
+          if [[ "$TAG" == "v0.6.0" ]]; then
+            if ! gh release create "$TAG" "${release_args[@]}" --notes-file docs/release-notes/v0.6.0.md; then
+              echo "::error::Failed to publish GitHub Release for '$TAG'."
+              exit 1
+            fi
+          else
+            if [[ "$TAG" =~ ^v0\. ]]; then
+              release_args+=(--prerelease)
+            fi
+            if ! gh release create "$TAG" "${release_args[@]}" --generate-notes; then
+              echo "::error::Failed to publish GitHub Release for '$TAG'."
+              exit 1
+            fi
           fi
 
   audit-history:
