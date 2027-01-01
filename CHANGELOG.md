@@ -2,6 +2,27 @@
 
 All notable changes are documented here. The project follows Semantic Versioning principles; milestones before 1.0.0 are not stable production releases.
 
+## [0.6.0] - Unreleased
+
+Architectural evolution of the modular monolith.
+
+### Changed
+
+- Separated asset, audit, identity, API adapter, and shared platform responsibilities. Added application-owned persistence ports and JDBC adapters for assets, audit, and actor identity.
+- Moved audit operations behind an explicit application contract and made audit append require the active asset transaction. Audit-history reads declare repeatable-read isolation.
+- Moved cross-module HTTP exception mapping into the API adapter. Removed the unused Spring Data JPA/Hibernate dependency; PostgreSQL and Flyway schema semantics remain unchanged.
+- Set project and OpenAPI metadata to `0.6.0`. Configured the release workflow to classify exactly `v0.6.0` as a stable GitHub Release while retaining prerelease behavior for other `v0.x.y` tags.
+
+### Tests
+
+- Added ArchUnit rules for domain/framework separation, application/infrastructure direction, adapter boundaries, repository ownership, and module cycles.
+- Added audit application tests and retained API, authorization, error handling, request-correlation, and OpenAPI contract coverage.
+- `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed: 212 tests, 0 failures, 0 errors, and 24 PostgreSQL/Testcontainers tests skipped because Docker is unavailable locally. Spotless and packaging passed. Docker-backed integration and hosted CI remain pending.
+
+### Documentation
+
+- Updated the architecture overview, module ownership/dependency map, C4 views, technology baseline, bilingual READMEs, roadmap, open decisions, and ADRs 0007–0009.
+
 ## [0.5.13] - 2026-12-31
 
 API request correlation verification.
