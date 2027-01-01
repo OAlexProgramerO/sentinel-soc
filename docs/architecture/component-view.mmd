@@ -1,17 +1,17 @@
 flowchart LR
-  http[REST controllers] --> app[Application operations]
-  app --> identity[Authorization policy]
-  app --> norm[Event normalizer]
-  norm --> eventRepo[Event repository]
-  app --> rules[Rule evaluator]
-  rules --> match[Detection evidence]
-  match --> alert[Alert lifecycle]
-  alert --> audit[Audit append operation]
-  app --> incident[Incident lifecycle]
-  incident --> audit
-  eventRepo --> db[(PostgreSQL adapter)]
-  rules --> ruleRepo[(Rule repository)]
-  alert --> alertRepo[(Alert repository)]
-  incident --> incidentRepo[(Incident repository)]
-  audit --> auditRepo[(Audit repository)]
-  idp[OIDC adapter] --> identity
+  client[API client] --> security[Trusted Spring Security adapter]
+  security --> assetApi[Asset REST adapter]
+  assetApi --> assetApp[Asset application]
+  assetApp --> assetDomain[Asset domain]
+  assetApp --> assetPort[Asset persistence port]
+  assetPort -.implemented by.-> assetJdbc[Asset JDBC adapter]
+  assetApp --> auditContract[Audit application contract]
+  auditContract --> auditApp[Audit application service]
+  auditApp --> auditPort[Audit persistence port]
+  auditPort -.implemented by.-> auditJdbc[Audit JDBC adapter]
+  identityApp[Identity application] --> identityPort[Identity persistence port]
+  identityPort -.implemented by.-> identityJdbc[Identity JDBC adapter]
+  assetJdbc --> db[(PostgreSQL)]
+  auditJdbc --> db
+  identityJdbc --> db
+  health[Health and information adapters] --> platform[Platform configuration]

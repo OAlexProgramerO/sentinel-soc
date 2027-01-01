@@ -2,7 +2,7 @@
 
 ## Scope
 
-Add an authenticated, read-only lookup for one existing asset audit event. Reuse the audit table and `AuditEntryRepository`; do not add schema, modules, or authentication behavior.
+Add an authenticated, read-only lookup for one existing asset audit event. Reuse the audit module's persistence port and JDBC adapter; do not add schema or authentication behavior.
 
 ## Contract decisions
 

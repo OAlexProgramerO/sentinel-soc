@@ -1,46 +1,86 @@
 # Architecture overview
 
-**Status:** The modular-monolith foundation is implemented in `V0.1.0`; most domain modules and workflows below remain proposals for later milestones. See [implementation roadmap](../implementation-roadmap.md) and [verification record](../verification-record.md).
+## Current system
 
-## Recommendation
+Sentinel SOC is a single Spring Boot deployment backed by PostgreSQL. The V0.6.0 change hardens the existing modular monolith; it does not add event ingestion, detection, alerts, incidents, distributed services, or new API routes.
 
-Use a **modular monolith** with a versioned REST API and PostgreSQL. Organize the application around domain capabilities and enforce module boundaries. Within each module, use pragmatic application/domain/persistence separation only where it prevents framework or storage choices from controlling business rules. This keeps a single developer's local workflow and transaction model manageable while preserving a path to split a module if measured scaling or ownership needs arise.
+The implemented business capabilities are asset management, provider-independent identity/authorization contracts, and audit history. Health, information, shared security/configuration, and HTTP error mapping support those capabilities.
 
-Microservices would add network, deployment, identity, observability, and distributed consistency work without a known workload or independent team. A flat layered application is simpler initially but makes cross-feature coupling easier. A fully abstract ports-and-adapters structure everywhere risks empty interfaces; use ports only at genuine external boundaries or where tests need substitution.
+## Module responsibility and ownership
 
-## Modules and ownership
-
-| Module | Responsibilities and owned records | Public operations | Dependencies and consistency |
+| Module | Owns | Public operations and adapters | Explicit exclusions |
 |---|---|---|---|
-| Identity and access | User/subject references, roles, permissions, source identities | Authorize authenticated principal; administer grants | External OIDC is identity authority; no domain module owns credentials. Changes audited. |
-| Assets | Monitored asset metadata and lifecycle | Create/read/update/deactivate assets | Identity authorization. No dependency on event processing. |
-| Event sources and ingestion | Source configuration, ingestion identity binding, accepted submission | Authenticate source, accept bounded batch | Calls normalization and processing application operation. Idempotency scoped by source. |
-| Normalization | Canonical event validation and mapping | Normalize supported event schema | No database/framework dependency in core mapping. Version schema explicitly. |
-| Detection | Rule and immutable revision, evaluation result/evidence | Evaluate event against enabled revisions | Reads canonical event; outputs deterministic match evidence. |
-| Alerts | Alert and lifecycle history | Create from match, query, transition | Depends on detection result contract and audit operation. State transition + history atomic. |
-| Incidents | Case, alert links, notes/evidence references, timeline | Open/link/update/close case | Depends on alert identity and audit; no direct event writes. |
-| Audit | Append-only audit records | Append and authorized bounded read | Called by sensitive operations; application role cannot update/delete records. |
-| Search/operations | Bounded read models, health, metrics | Query authorized data and health | Read-only projections; no mutation ownership. |
+| Identity & Access (`identity`) | Actor subject mapping, known application roles, role-to-permission policy | `ActorIdentityService` and application-level identity/role contracts; `JdbcActorIdentityRepository` owns actor SQL | No identity provider, sign-in/token validation adapter, credentials, or source identities |
+| Asset Management (`asset`) | Asset lifecycle and asset records | `AssetService`; `AssetRepository` application port implemented by `JdbcAssetRepository`; asset REST adapter | Does not write audit tables or import audit/identity persistence adapters |
+| Audit (`audit`) | Append-only audit records and bounded asset-audit reads | `AssetAuditOperations` application contract; `AssetAuditService`; `AssetAuditRepository` port implemented by `JdbcAssetAuditRepository` | No dependency on asset or identity modules; no ordinary mutation API |
+| Platform / Shared (`shared`, `health`, `info`) | Configuration, request correlation, safe readiness, application information, Spring Security adapter support | Configuration/security components; health and information application operations and REST adapters | No business-module repositories or asset/audit persistence implementation |
+| API / REST adapters (`*.api`, `api.web`) | HTTP routing, request validation, response mapping, Problem Details mapping | Controllers remain beside their owning modules; `api.web.GlobalExceptionHandler` centralizes HTTP exception mapping | No repository access and no transaction ownership in controllers |
 
-## Transactions and event execution
+Audit entries and actors are stored in the shared PostgreSQL database/schema, but their SQL is owned by their respective modules. The existing Flyway migrations are retained; this milestone does not rewrite migration history or change table/data semantics.
 
-For the initial release, process a bounded submission synchronously: validate and normalize, persist the event, evaluate rules, persist match/alert and audit facts in a local transaction where practical. A malformed event is rejected with a safe validation response; an unexpected persistence failure rolls back the accepted workflow. Batch semantics must be explicit (recommend per-event results and bounded batch size) before API implementation. No broker or distributed transaction is proposed.
+## Dependency direction
 
-## Data and API boundaries
+```mermaid
+flowchart LR
+  rest[REST adapters] --> assetApp[Asset application]
+  rest --> platform[Platform and shared adapters]
+  assetApp --> assetDomain[Asset domain]
+  assetApp --> assetPort[Asset persistence port]
+  assetApp --> auditContract[Audit application contract]
+  assetPort -. implemented by .-> assetJdbc[Asset JDBC adapter]
+  auditContract --> auditApp[Audit application service]
+  auditApp --> auditPort[Audit persistence port]
+  auditPort -. implemented by .-> auditJdbc[Audit JDBC adapter]
+  identityApp[Identity application] --> identityPort[Identity persistence port]
+  identityPort -. implemented by .-> identityJdbc[Identity JDBC adapter]
+  assetJdbc --> postgres[(PostgreSQL)]
+  auditJdbc --> postgres
+  identityJdbc --> postgres
+```
 
-PostgreSQL is the relational candidate. Module-owned tables may share one database/schema initially, but writes must go through the owning module's application operations. Use UTC timestamps, explicit API offsets, stable opaque identifiers, bounded pagination, allow-listed filters, and separate request/response DTOs. JSONB is reserved for bounded normalized attributes that cannot be usefully modeled as stable columns. Migrations are versioned.
+`identity` does not depend on asset or audit. Audit has no dependency on asset or identity. Asset communicates with audit only through `AssetAuditOperations` and audit application data types. The trusted Spring Security principal and role mapper consume identity application contracts; those adapters do not access identity persistence.
 
-The future `sentinel-console` consumes `/api/v1`; it is a separate project and is not a runtime dependency. No third-party source integration is included without a documented approval.
+## Module communication and transaction ownership
 
-## Failure and test strategy
+An asset mutation runs through `AssetService`, which owns the Spring transaction. It persists the asset through the asset-owned repository port and then calls `AssetAuditOperations.appendAssetEvent`. The audit service marks append as `Propagation.MANDATORY`: it must join the caller's transaction, so an audit failure rolls back the asset mutation and an asset failure cannot leave a success audit row. No broker, asynchronous event, or distributed transaction is involved.
 
-- Identity provider unavailable: fail closed for protected operations; health does not reveal credentials or topology.
-- Invalid or oversized input: reject before persistence; bounded reason codes, no raw payload echo.
-- Duplicate source event: stable idempotency result without duplicate detection/alert creation.
-- Rule evaluation or transaction failure: do not return accepted status; retry policy is client-visible and safe because of idempotency.
-- Alert/incident transition conflict: return a conflict with current safe state and no partial history.
-- Test modules with unit tests, persistence/API integration tests, authorization negative tests, architecture boundary checks, and synthetic end-to-end flow.
+Asset inventory and audit-history pages execute page and count queries in a repeatable-read transaction so the items and exact total share one database snapshot. The audit application service also declares repeatable-read for its history operation when called independently. Actor resolution uses its own identity application transaction and an identity-owned JDBC adapter.
 
-## Scaling triggers
+`SentinelPrincipal` currently contains the internal actor UUID and a validated external subject supplied by a trusted upstream adapter. `AuthenticatedActorResolver` uses that actor UUID for asset mutations. `ActorIdentityService` exists as a provider-independent actor mapping use case but is not called by the current request authentication path. This repository does not configure or claim a production identity provider.
 
-Revisit asynchronous processing only after a measured ingestion target, latency objective, database capacity test, or recovery requirement cannot be met by bounded synchronous processing. Split services only when independent scaling, security isolation, or team ownership justifies the distributed cost.
+## Persistence and security
+
+- PostgreSQL 17 is used by local Compose and Testcontainers.
+- Flyway 12.4.0 owns versioned schema evolution; migration and runtime roles remain separate.
+- Business persistence uses Spring JDBC (`JdbcTemplate`). The unused Spring Data JPA/Hibernate dependency and ineffective `spring.jpa` settings were removed; schema creation/update remains exclusively migration-controlled.
+- The runtime role cannot `UPDATE`, `DELETE`, or `TRUNCATE` audit entries. Existing integration tests verify those denials against populated data. This is a database permission boundary, not a cryptographic immutability guarantee.
+- No migration or database grant was changed in V0.6.0.
+- UTC timestamps, parameterized filters, bounded paging, and existing API authorization behavior are retained.
+
+## API compatibility
+
+The `/api/v1` routes, request/response fields, authorization, error codes, and Problem Details behavior are unchanged. Controllers continue to delegate to application operations. Existing runtime OpenAPI checks compare the generated asset/audit route surface with `docs/api/openapi.yaml`; MVC tests cover request validation, authorization, error mapping, and request correlation.
+
+The separate `sentinel-console` project remains outside this repository. Event ingestion, detection, alert management, and incident response remain future capabilities.
+
+## Architecture enforcement
+
+`ModuleBoundaryTest` uses ArchUnit 1.4.1. It rejects application-to-infrastructure dependencies, domain dependencies on Spring/web/database frameworks, cross-module dependencies on persistence adapters, REST controller persistence/transaction ownership, and module cycles. The test scans production classes only; focused application, API, authorization, and PostgreSQL integration tests verify behavior.
+
+## Trade-offs
+
+- **Modular monolith over microservices:** one process and local transactions are appropriate for the current single-developer scope and unknown workload. The cost is shared deployment/release cadence; split only after measured scaling, isolation, or ownership needs.
+- **Package boundaries plus ArchUnit over Maven submodules:** package modules preserve a compact build while making prohibited dependencies fail tests. Java package visibility is not a security sandbox, so the build rule is the enforcement mechanism.
+- **Ports only at persistence and cross-module boundaries:** the asset, identity, and audit adapters now sit behind explicit ports. The audit contract prevents asset code from owning audit persistence. Other one-module helpers remain direct where another abstraction would add no boundary value.
+- **One PostgreSQL schema/database:** this preserves referential and transaction integrity without distributed infrastructure. Logical ownership is enforced in code and tests, not separate database schemas.
+- **Synchronous writes:** audit consistency is a local ACID transaction. No event broker is justified by current throughput/recovery evidence.
+
+## Related documents
+
+- [Module dependency map](module-dependency-map.md)
+- [Component view](component-view.mmd)
+- [C4 container view](c4-container.mmd)
+- [Persistence decision](../adr/0002-persistence.md)
+- [Architecture boundary decision](../adr/0007-module-boundaries.md)
+- [Audit transaction decision](../adr/0008-audit-ownership-and-transactions.md)
+- [Open decisions](../06-open-decisions.md)

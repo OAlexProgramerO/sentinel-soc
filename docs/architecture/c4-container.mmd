@@ -1,28 +1,12 @@
 flowchart TB
-  subgraph deploy[Single Sentinel SOC deployment]
-    rest[Versioned REST adapter]
-    auth[Identity and authorization]
-    ingest[Ingestion and normalization]
-    detect[Detection]
-    alerts[Alerts]
-    incidents[Incidents]
-    audit[Audit]
-    search[Search and operations]
-    rest --> auth
-    rest --> ingest
-    rest --> alerts
-    rest --> incidents
-    rest --> search
-    ingest --> detect
-    detect --> alerts
-    ingest --> audit
-    alerts --> audit
-    incidents --> audit
+  client[Authorized API client]
+  trusted[Trusted upstream authentication adapter<br/>not configured in this repository]
+  subgraph deployment[Single Sentinel SOC deployment]
+    api[Spring Boot REST API<br/>asset, health, info, Problem Details]
+    modules[Modular monolith<br/>identity, asset management, audit, platform]
   end
-  idp[OIDC provider] --> auth
-  ingest --> pg[(PostgreSQL)]
-  detect --> pg
-  alerts --> pg
-  incidents --> pg
-  audit --> pg
-  search --> pg
+  pg[(PostgreSQL 17<br/>Flyway-managed)]
+  client -->|versioned /api/v1| api
+  trusted -->|trusted principal and granted authorities| api
+  api --> modules
+  modules -->|JDBC and local ACID transactions| pg

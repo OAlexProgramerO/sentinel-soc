@@ -2,7 +2,7 @@
 
 ## Scope
 
-The authenticated, read-only endpoint retrieves an existing asset's history and supports optional filters. It reuses `sentinel.audit_entries`, `AuditEntryRepository`, the existing asset-read permission, the asset API's Problem Details behavior, and its bounded pagination conventions.
+The authenticated, read-only endpoint retrieves an existing asset's history and supports optional filters. It reuses the audit module's ownership of `sentinel.audit_entries`, the existing asset-read permission, the API's Problem Details behavior, and its bounded pagination conventions.
 
 ## Contract decisions
 
@@ -21,7 +21,7 @@ The authenticated, read-only endpoint retrieves an existing asset's history and 
 
 ## Persistence and trade-offs
 
-The existing table already constrains audit targets to assets, records the required action and UTC timestamp, and has an index on `(target_id, occurred_at DESC)`. PostgreSQL can scan that index backwards for chronological access. The existing schema therefore supports the bounded query without a migration or new index. The UUID tie-breaker provides stable ordering for equal timestamps; additional index tuning is deferred until representative query plans show a need.
+The audit application contract exposes the bounded history query; the audit module owns the `AssetAuditRepository` port and its JDBC adapter. The existing table already constrains audit targets to assets, records the required action and UTC timestamp, and has an index on `(target_id, occurred_at DESC)`. PostgreSQL can scan that index backwards for chronological access. The existing schema therefore supports the bounded query without a migration or new index. The UUID tie-breaker provides stable ordering for equal timestamps; additional index tuning is deferred until representative query plans show a need.
 
 Audit rows are append-only for the runtime database role. History reads reuse that boundary and do not modify existing entries. Responses intentionally omit actor identity and outcome even though those values remain in persistence.
 

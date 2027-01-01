@@ -1,0 +1,7 @@
+# ADR-0008: Audit ownership and local transaction consistency
+
+- **Status:** Accepted for V0.6.0
+- **Context:** Successful asset changes already append audit rows in the same PostgreSQL transaction, but the asset module directly owned the audit repository and its record types. Moving audit responsibility must not weaken rollback or the existing database permission boundary.
+- **Decision:** Audit owns its application operations, repository port, JDBC adapter, and audit-table SQL. Asset application code calls the explicit `AssetAuditOperations` contract. `AssetService` remains the transaction owner for an asset mutation; `AssetAuditService.appendAssetEvent` requires an active transaction with `Propagation.MANDATORY`. Audit history uses repeatable-read page/count queries. Existing Flyway history and role grants remain unchanged.
+- **Alternatives:** Direct cross-module repository access violates ownership. A Spring application event would obscure the required same-transaction write and add indirection without solving a real asynchronous integration need. An external broker would require a durable outbox and distributed consistency model not justified here.
+- **Consequences:** Asset and audit rows remain atomic in one local PostgreSQL transaction. An audit failure rolls back the business mutation. The shared `sentinel` schema remains in place; logical ownership is enforced by module ports and architecture tests, not by separate schemas. Append-only grants are a database boundary, not cryptographic immutability.
