@@ -2,7 +2,7 @@
 
 All notable changes are documented here. The project follows Semantic Versioning principles; milestones before 1.0.0 are not stable production releases.
 
-## [0.6.0] - Unreleased
+## [0.6.0] - 2027-01-01
 
 Architectural evolution of the modular monolith.
 

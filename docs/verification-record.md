@@ -4,11 +4,13 @@
 
 - The pre-change assessment confirmed a clean `main` worktree aligned with `origin/main`, with no existing `v0.6.0` tag or GitHub Release. The actual dependency baseline was Spring Boot 4.1.2, Java 25.0.2 for Maven, Maven Wrapper 3.10.2, PostgreSQL 17, Flyway 12.4.0, Spring JDBC 7.0.10, and PostgreSQL JDBC 42.7.14.
 - The prior implementation baseline passed 200 tests with 0 failures/errors; all 24 PostgreSQL/Testcontainers tests were skipped because the local Docker engine was unavailable.
-- After the module-boundary changes, `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed: 212 tests, 0 failures, 0 errors, and 24 PostgreSQL/Testcontainers tests skipped. All 10 `ModuleBoundaryTest` rules passed. Spotless and packaging passed.
+- After the module-boundary changes, local `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed: 212 tests, 0 failures, 0 errors, and 24 PostgreSQL/Testcontainers tests skipped. All 10 `ModuleBoundaryTest` rules passed. Spotless and packaging passed.
 - The first final verification attempt failed only on Spotless formatting in moved Java files. Applied the repository formatter and reran the complete clean verification successfully; no tests were weakened or skipped by configuration.
 - Docker availability check failed because `dockerDesktopLinuxEngine` was unavailable. The 24 PostgreSQL/Testcontainers tests did not execute locally and are not counted as passed. Hosted CI must execute these tests before release.
 - Existing API, authorization, security, error-handling, OpenAPI contract, and application tests passed in the full suite. No database migration or permission grant was changed. No endpoint change was introduced.
-- Release workflow configuration marks exactly `v0.6.0` as stable rather than a prerelease and publishes the version-specific notes. The tag workflow and GitHub Release are gated on successful verification; see the corresponding GitHub Actions run and release for their final publication status.
+- Hosted [main Build and verify run 53177185691](https://github.com/OAlexProgramerO/sentinel-soc/actions/runs/53177185691) passed on the tagged commit, including Maven tests, Compose validation, and PostgreSQL/application startup. The [release-history audit run 53177185775](https://github.com/OAlexProgramerO/sentinel-soc/actions/runs/53177185775) also passed.
+- Tag-triggered [Verify and publish release run 53177413075](https://github.com/OAlexProgramerO/sentinel-soc/actions/runs/53177413075) passed all jobs: tag/main ancestry validation, release-history audit tests, Java 25 Maven clean verification (212 tests, 0 failures/errors/skips, including all 24 PostgreSQL integration tests and 10 architecture rules), stable release publication, and the post-publication audit report.
+- Published [GitHub Release v0.6.0](https://github.com/OAlexProgramerO/sentinel-soc/releases/tag/v0.6.0) is not a prerelease (`isPrerelease=false`). Annotated tag object `ef85c4976c28253fd6e6360b44b89485d9579926` points to commit `c612358cac520407b75152f13cb44a45b6cc76f1`.
 
 ## V0.5.13 API request correlation verification — 2026-12-31
 
