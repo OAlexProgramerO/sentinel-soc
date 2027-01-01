@@ -1,37 +1,47 @@
 # Technology baseline
 
-**Verification date:** 2026-12-18. This baseline reflects the active project configuration. Java 25 LTS is the owner-approved runtime baseline; the application toolchain, container runtime, and CI use JDK 25.
+**Verified:** 2027-01-01 against the checked-out build, resolved Maven dependencies, Docker Compose file, and CI workflow. This records actual configuration, not a claim that every runtime component is production-ready.
 
-## Current selections and open items
+## Resolved project versions
 
-| Area | Recommendation | Version/status | Reason and operational note |
-|---|---|---|---|
-| Runtime | Eclipse Temurin JDK | 25 LTS line; CI and Maven enforce major version 25 | Java 25 is the latest LTS as of 2026-12-18. The major version is pinned while patch updates remain on the supported Temurin line. [Oracle Java SE roadmap](https://www.oracle.com/java/technologies/java-se-support-roadmap.html) · [Eclipse Temurin](https://adoptium.net/temurin/releases/) |
-| Framework | Spring Boot | **4.1.2** in the active build | Retained for this runtime-only upgrade. The Spring Boot 4.1 line supports Java 17–27; the latest Spring Boot line is not upgraded as part of this change. [4.1 system requirements](https://docs.spring.io/spring-boot/4.1/system-requirements.html) · [4.1.2 release](https://github.com/spring-projects/spring-boot/releases/tag/v4.1.2) |
-| Build | Maven Wrapper | Version pending wrapper generation | Maven has a lower contributor learning/setup burden and a conventional Spring Boot path; Gradle is also viable and officially supported. Use wrapper to pin build behavior and avoid machine-global Maven. Compare Maven 3.6.3+ / Gradle 8.14+ or 9.x for Boot 4.2.0. |
-| Database | PostgreSQL | Exact major pending a supported-version review when implementation begins | Relational constraints and transactions fit the initial workflow. Keep JSONB limited to bounded source-specific attributes. Self-hosted local use avoids a paid service. |
-| Persistence | Spring Data JPA/Hibernate | Exact managed versions come from the selected Boot BOM | Use repositories only where they simplify persistence; domain decisions remain outside persistence entities. Disable schema auto-update outside disposable tests. |
-| Migrations | Flyway | Exact compatible version pending dependency resolution | Versioned forward migrations; production schema changes never rely on ORM auto-generation. Validate Boot 4 compatibility before pinning. |
-| Authentication | Spring Security with OIDC provider integration | Provider/deployment choice owner-pending; exact library version managed by Boot BOM | Do not build passwords, tokens, or cryptography. Prefer an established OIDC identity provider; authorization remains server-side and deny-by-default. No provider is selected yet. |
-| API | Spring MVC + OpenAPI 3.1 contract | OpenAPI document authored in repository; generator/validator exact version pending | API-first contract checked in CI. Keep DTOs separate from persistence models. |
-| Validation/errors | Jakarta Bean Validation and RFC 9457 Problem Details | Version managed by Boot BOM | Consistent validation and safe client errors. |
-| Observability | Spring Boot Actuator, Micrometer, structured logs | Exact versions managed by Boot BOM | Expose only safe liveness/readiness and bounded operational metrics. Do not log raw event payloads by default. |
-| Tests | JUnit Jupiter, Spring Boot Test; Testcontainers only if local integration environment requires it | Exact versions managed by Boot BOM; container requirement deferred | Deterministic synthetic tests. Avoid making Docker mandatory until implementation needs PostgreSQL integration coverage. |
-| Formatting/static checks | Maven formatter/checkstyle decision pending implementation prototype | Pin plugin versions before CI adoption | Keep automated style checks simple, documented, and reproducible. |
-| Dependency/security checks | GitHub Actions dependency review/code scanning or equivalent | Workflow action references pinned to reviewed major or immutable SHA | Least privilege; no deployment workflow in Phase 0. |
+| Area | Configured/resolved version | Evidence |
+|---|---|---|
+| Java build runtime | Eclipse Temurin **25.0.2** | `mvnw.cmd -version`; Maven enforcer requires Java `[25,26)`. |
+| Java on shell `PATH` | Eclipse Temurin **21.0.11** | `java -version`. It is not the runtime selected by this checkout's Maven Wrapper; local verification must run with `JAVA_HOME` pointing at JDK 25. |
+| Spring Boot | **4.1.2** | Parent version in `pom.xml`; Maven verification passed. |
+| Maven Wrapper / Maven | **3.10.2** | `.mvn/wrapper/maven-wrapper.properties` and `mvnw.cmd -version`. |
+| PostgreSQL | **17** (`postgres:17-alpine`) | `compose.yaml` and the Testcontainers integration image. |
+| Flyway | **12.4.0** | Resolved `flyway-core` and `flyway-database-postgresql` dependency versions. |
+| PostgreSQL JDBC driver | **42.7.14** | Resolved Maven dependency version. |
+| Spring JDBC | **7.0.10** | Resolved Maven dependency version; persistence uses `JdbcTemplate`. |
+| Springdoc OpenAPI | **3.2.0** | Explicit `springdoc.version` in `pom.xml`; the contract is OpenAPI 3.1. |
+| ArchUnit | **1.4.1** | Explicit test dependency; dependency retrieval and architecture tests passed. |
+| Spotless / Google Java Format | **3.12.0 / 2.0.0** | Explicit Maven plugin configuration. |
 
-## Build tool comparison
+Spring-managed versions are resolved through the Spring Boot 4.1.2 dependency-management BOM. The active persistence implementation uses Spring JDBC, not JPA/Hibernate. The unused Spring Data JPA starter and its `spring.jpa` settings were removed; versioned Flyway migrations remain the only schema-management mechanism.
 
-Maven offers a familiar lifecycle, concise Spring Boot examples, and straightforward wrapper use. Gradle offers expressive build logic and can be faster for larger builds, but its flexibility is not needed for a single small modular application. **Recommendation: Maven Wrapper**, subject to a minimal implementation prototype. Do not choose based on performance assumptions before measuring this repository.
+## Build and verification
 
-## Compatibility and verification limits
+Maven Wrapper remains the build tool. Maven is preferred over Gradle here because the repository is a small Spring Boot application and the standard Maven lifecycle is sufficient; introducing Gradle would not improve current maintainability. The wrapper pins Maven behavior and avoids relying on a global Maven installation.
 
-- Spring Boot 4.1.2 is used by the active build. The official Spring Boot 4.1 system requirements document Java 17 through 27, so Java 25 is within the supported runtime range. The 4.2.0 line also documents Java 17 through 27 but is not part of this runtime upgrade. [Spring Boot 4.1 system requirements](https://docs.spring.io/spring-boot/4.1/system-requirements.html) · [Spring Boot 4.2 system requirements](https://docs.spring.io/spring-boot/system-requirements.html)
-- A framework release's system requirements do not prove every third-party library has compatible Boot 4 support. Resolve this through dependency management and a clean build before adopting integrations.
-- PostgreSQL, Flyway, OIDC provider, OpenAPI tooling, and CI action versions are deliberately not pinned here without an implementation-level compatibility check. They remain pending, not implicitly approved.
-- Verify licenses, support windows, release notes, and advisories at the time exact versions are pinned. Use official upstream project documentation as the source of truth.
-- OWASP ASVS **5.0.0** is the current stable version shown by the official OWASP project page on 2026-12-05. It is a verification reference, not a certification claim. [OWASP ASVS](https://asvs.owasp.org/)
+The local command is `mvnw.cmd clean verify` on Windows and `./mvnw clean verify` on Unix-like systems. Use JDK 25 as `JAVA_HOME`; the Maven enforcer rejects other major versions. CI installs Temurin 25. In the verified workstation, the standalone `java` executable resolves to JDK 21 while Maven Wrapper selects Temurin 25.0.2 through `JAVA_HOME`; this environment difference is recorded rather than hidden.
 
-## License and operations
+Verification includes JUnit Jupiter, Spring Boot MVC/security test support, PostgreSQL/Testcontainers, OpenAPI contract tests, and ArchUnit architecture rules. Testcontainers requires a working Docker daemon. If Docker is unavailable, the PostgreSQL tests are skipped and are not considered passed.
 
-No repository license is selected; do not add one without owner direction. Keep local development self-contained and avoid paid services. Local database orchestration may use a documented container or native installation after the owner confirms contributor expectations. Production deployment is outside this phase.
+## Compatibility, limitations, and source records
+
+- The Spring Boot 4.1.2 build and the Java 25 compiler/runtime passed the repository's verification baseline. The project requires Java 25 even though the Maven Wrapper can be installed independently.
+- PostgreSQL is pinned to major version 17 in both Compose and Testcontainers. Patch images follow the upstream `17-alpine` tag; a fully immutable image digest is not currently pinned.
+- Flyway and the PostgreSQL driver resolve from the Boot BOM. Their actual resolved versions are recorded above; no manual version override is added.
+- No OIDC provider, event source, broker, distributed cache, search engine, deployment platform, or external database is configured.
+- The Maven run emitted authentication warnings while probing two configured private-feed metadata endpoints, but dependencies resolved and the baseline build completed successfully. These warnings did not establish whether those feeds are required in a clean, uncached environment.
+- Spring Boot version/source: [Spring Boot 4.1.2 release](https://github.com/spring-projects/spring-boot/releases/tag/v4.1.2) and [4.1 system requirements](https://docs.spring.io/spring-boot/4.1/system-requirements.html).
+- Java support policy: [Oracle Java SE roadmap](https://www.oracle.com/java/technologies/java-se-support-roadmap.html) and [Eclipse Temurin releases](https://adoptium.net/temurin/releases/).
+- Database and migrations: [PostgreSQL 17 documentation](https://www.postgresql.org/docs/17/) and [Flyway documentation](https://documentation.red-gate.com/flyway).
+- API contract: [OpenAPI Specification 3.1](https://spec.openapis.org/oas/v3.1.0).
+- Architecture testing: [ArchUnit user guide](https://www.archunit.org/userguide/html/000_Index.html).
+- OWASP ASVS **5.0.0** remains a verification reference, not a certification claim. See [OWASP ASVS](https://asvs.owasp.org/).
+
+## Deferred choices
+
+Identity-provider selection and deployment, event limits and retention, backup destination, immutable container digests, and runtime dependency scanning remain open. No repository license has been selected. Do not infer operational support or security assurance from the presence of a library.

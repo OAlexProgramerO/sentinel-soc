@@ -1,5 +1,15 @@
 # Verification record
 
+## V0.6.0 architectural evolution — 2027-01-01
+
+- The pre-change assessment confirmed a clean `main` worktree aligned with `origin/main`, with no existing `v0.6.0` tag or GitHub Release. The actual dependency baseline was Spring Boot 4.1.2, Java 25.0.2 for Maven, Maven Wrapper 3.10.2, PostgreSQL 17, Flyway 12.4.0, Spring JDBC 7.0.10, and PostgreSQL JDBC 42.7.14.
+- The prior implementation baseline passed 200 tests with 0 failures/errors; all 24 PostgreSQL/Testcontainers tests were skipped because the local Docker engine was unavailable.
+- After the module-boundary changes, `mvnw.cmd --batch-mode --no-transfer-progress clean verify` passed: 212 tests, 0 failures, 0 errors, and 24 PostgreSQL/Testcontainers tests skipped. All 10 `ModuleBoundaryTest` rules passed. Spotless and packaging passed.
+- The first final verification attempt failed only on Spotless formatting in moved Java files. Applied the repository formatter and reran the complete clean verification successfully; no tests were weakened or skipped by configuration.
+- Docker availability check failed because `dockerDesktopLinuxEngine` was unavailable. The 24 PostgreSQL/Testcontainers tests did not execute locally and are not counted as passed. Hosted CI must execute these tests before release.
+- Existing API, authorization, security, error-handling, OpenAPI contract, and application tests passed in the full suite. No database migration or permission grant was changed. No endpoint change was introduced.
+- Release workflow configuration marks exactly `v0.6.0` as stable rather than a prerelease. The branch has not yet been pushed, and no V0.6.0 commit, tag, workflow run, or GitHub Release has been created or verified.
+
 ## V0.5.13 API request correlation verification — 2026-12-31
 
 - Before editing, confirmed a clean `main` worktree aligned with `origin/main` at `aff17a5ff9923690b4752277bfcbdffd379f9a15`; no local or remote `v0.5.13` tag or GitHub Release existed.

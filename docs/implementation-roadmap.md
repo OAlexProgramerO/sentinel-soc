@@ -19,6 +19,8 @@ This document separates delivered work from unscheduled proposals. Proposed capa
 | `V0.5.1` | Safe field-specific validation details and PostgreSQL regression coverage for filtered pagination, transaction rollback, and concurrent lifecycle conflicts. |
 | `V0.5.2` | PostgreSQL verification of deterministic audit-history ordering and pagination across tied timestamps. The existing query already ordered by `occurred_at ASC, id ASC`; no runtime change was needed. |
 | `V0.5.3` | Automated OpenAPI contract checks for existing asset routes, parameters, schemas, and responses; documented the already-implemented safe `500` Problem Details response. No endpoints or SOC capabilities were added. |
+| `V0.5.11`–`V0.5.13` | Verified HTTP security headers, Problem Details behavior, and request-correlation handling; no API routes or business behavior changed. |
+| `V0.6.0` | Enforceable modular boundaries for identity, assets, audit, platform, and REST adapters; persistence ports and an audit application contract; ArchUnit rules; API and database semantics preserved. The requested GitHub Release is stable, while the product remains pre-1.0. |
 
 The current Java baseline is Java 25 LTS with Spring Boot 4.1.2. Java 21 references in historical release notes describe the baseline at the time and are not the current project requirement.
 
